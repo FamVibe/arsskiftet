@@ -658,7 +658,7 @@ function recalc(first=false){
  tween($('saved'),saved);
  $('effH').textContent=saved>=0?'Skatt och avgifter i år blir ungefär så mycket lägre':'Skatt och avgifter i år blir ungefär så mycket högre';
  const pfTxt=r.R34>0?`Periodiseringsfonden skjuter upp skatten på ${NE.kr(r.R34)} till ett senare år, senast ${w.year+6}. `:'';
- if(r.R47===0&&res.without.rutor.R47===0){$('effH').textContent='Ingen vinst att planera skatt på i år';$('effT').textContent=r.R48>0?`Firman visar ett underskott på ${NE.kr(r.R48)} i R48. Det förs till Inkomstdeklaration 1, ruta 10.2. Prova Prognos för helåret eller vänta tills mer är bokfört.`:'Resultatet är noll, så det finns inget att skjuta upp skatt på.'}
+ if(r.R47===0&&res.without.rutor.R47===0){$('effH').textContent='Ingen vinst att planera skatt på i år';$('effT').textContent=r.R48>0?`Firman visar ett underskott på ${NE.kr(r.R48)} i R48. Det förs till Inkomstdeklaration 1, ruta 10.2.${S.prog>0&&i.basis!=='prognos'?' Prova Prognos för helåret.':''}`:'Resultatet är noll, så det finns inget att skjuta upp skatt på.'}
  else $('effT').textContent=`${pfTxt}Jämfört med att inte göra några val. Marginalskatten på firmans sista hundralapp är ungefär ${Math.round(tw.marginal*100)} %, egenavgifterna inräknade.`;
  const d=(a,b)=>{const v=Math.round((b-a)/10)*10;return (v>0?'−':v<0?'+':'')+NE.kr(Math.abs(v))};
  $('parts').innerHTML=[['Egenavgifter',to.egen,tw.egen],['Kommunalskatt',to.kommunal,tw.kommunal],['Statlig skatt',to.statlig,tw.statlig],['Skatt på kapital (räntefördelning)',to.kapital,tw.kapital]].filter(([,a,b])=>Math.abs(a)+Math.abs(b)>0).map(([l,a,b])=>`<li><span>${l}</span><span>${d(b,a)}</span></li>`).join('')+`<li><span>Överskott att deklarera</span><span>${NE.kr(r.R47)}</span></li>`;
