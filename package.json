@@ -1,0 +1,14 @@
+{
+  "name": "arsskiftet",
+  "version": "1.0.0",
+  "description": "Bokslutskoll och skatteplanering för enskild firma som bokför i Accounted",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test.js"
+  }
+}
