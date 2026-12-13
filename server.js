@@ -151,7 +151,9 @@ const routes = {
     const d = (await get(`/companies/${await cid()}/reports/ne-bilaga`, { period_id: q.get('period_id') })).data || {};
     const r = d.rutor || {};
     const s = d.sida2 || {};
-    return { R12: Number(r.R11) || 0, R13: Number(s.R13) || 0, R14: Number(s.R14) || 0 };
+    const name = (d.companyInfo && d.companyInfo.companyName) || '';
+    if (name && !companyName) companyName = name;
+    return { R12: Number(r.R11) || 0, R13: Number(s.R13) || 0, R14: Number(s.R14) || 0, company_name: name };
   },
   readiness: async (q) => {
     if (!isId(q.get('period_id'))) throw bad('Ogiltigt räkenskapsår');

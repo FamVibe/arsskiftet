@@ -236,7 +236,7 @@ function fakeAccounted() {
     if (u.pathname === '/companies/c1/fiscal-periods') return ok([{ id: '11111111-1111-1111-1111-111111111111', name: '2026', period_start: '2026-01-01', period_end: '2026-12-31' }]);
     if (u.pathname === '/companies/c1/reports/ne-bilaga') {
       if ([...u.searchParams.keys()].join() !== 'period_id') return res.writeHead(400).end(JSON.stringify({ error: { code: 'VALIDATION_ERROR', message: 'Okänd parameter' } }));
-      return ok({ rutor: { R1: 300000, R11: 210000 }, sida2: { R12: 210000, R13: 1500, R14: 0 } });
+      return ok({ rutor: { R1: 300000, R11: 210000 }, sida2: { R12: 210000, R13: 1500, R14: 0 }, companyInfo: { companyName: 'Testfirman NE', orgNumber: '19800101-XXXX' } });
     }
     if (u.pathname === '/companies/c1/compliance/check') {
       if (u.searchParams.get('type') !== 'year_end_readiness' || !u.searchParams.get('fiscal_period_id')) return res.writeHead(400).end('{}');
@@ -265,7 +265,7 @@ test('servern mot ett låtsas-Accounted', async () => {
     assert.ok(!JSON.stringify(k.body).includes('gnubok_sk_'), 'nyckeln skickas aldrig tillbaka');
     const pid = '11111111-1111-1111-1111-111111111111';
     assert.equal((await at('periods')).body.periods[0].id, pid);
-    assert.deepEqual((await at(`base?period_id=${pid}`)).body, { R12: 210000, R13: 1500, R14: 0 });
+    assert.deepEqual((await at(`base?period_id=${pid}`)).body, { R12: 210000, R13: 1500, R14: 0, company_name: 'Testfirman NE' });
     const r = (await at(`readiness?period_id=${pid}`)).body;
     assert.equal(r.trial_balance_balanced, false);
     assert.equal((await at('base?period_id=x')).status, 400);

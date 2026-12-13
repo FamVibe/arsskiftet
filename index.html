@@ -45,7 +45,7 @@ button,input,select{font:inherit;color:inherit}
 .conn{font-size:14px;color:#b9c9dc;padding:0 0 6px;max-width:70ch}
 
 .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:36px;align-items:center;padding-top:26px;padding-bottom:54px}
-.hero h1{font-size:clamp(34px,5.4vw,62px);font-weight:700;letter-spacing:-.025em;max-width:13ch}
+.hero h1{font-size:clamp(34px,5.4vw,62px);font-weight:700;letter-spacing:-.025em;max-width:16ch;text-wrap:balance}
 .lead{font-size:clamp(17px,1.8vw,20px);color:#d5e1ee;max-width:46ch;margin:18px 0 0}
 .lead strong{color:#fff}
 .ring{width:100%;max-width:340px;justify-self:center}
@@ -521,6 +521,7 @@ async function start(src,name){
   if(!period)throw new Error('Det finns inget räkenskapsår i Accounted än.');
   [base,readiness,accruals]=await Promise.all([src.base(period.id),src.readiness(period.id).catch(()=>null),src.accruals(period.id)]);
  }else({period,base,readiness,accruals}=src);
+ if((!name||name==='Ditt företag')&&base.company_name)name=base.company_name;
  Object.assign(S,{src,live,company:name,period,base,readiness,accruals,today});
  const def={basis:'booked',pfond:null,kapitalunderlag:0,sparat:0,fonder:[],other:0,kommun:32.38,category:base.category||'full'};
  S.inputs=live?{...def,...(load()||{})}:JSON.parse(JSON.stringify(src.inputs));
@@ -541,7 +542,7 @@ function renderHero(){
  else if(left===0)h.textContent='I dag är sista dagen på räkenskapsåret.';
  else h.textContent=`${left} ${left===1?'dag':'dagar'} kvar av räkenskapsåret.`;
  const res=r12>=0?`ett resultat på <strong>${NE.kr(r12)}</strong>`:`ett underskott på <strong>${NE.kr(-r12)}</strong>`;
- l.innerHTML=`${esc(S.company)} har bokfört ${res} ${S.today>p.period_end?`för ${esc(p.name||'året')}`:'hittills'}.`+(S.prog!=null?` Räknat på hela året blir det ungefär <strong>${NE.kr(S.prog)}</strong>.`:'')+` Bokslutsdagen är ${dTxt(p.period_end)}.`;
+ l.innerHTML=`${esc(S.company)} har bokfört ${res} ${S.today>p.period_end?`för ${esc(p.name||'året')}`:'hittills'}.`+(S.prog!=null?(S.prog>=0?` Räknat på hela året blir det ungefär <strong>${NE.kr(S.prog)}</strong>.`:` Räknat på hela året blir det ett underskott på ungefär <strong>${NE.kr(-S.prog)}</strong>.`):'')+` Bokslutsdagen är ${dTxt(p.period_end)}.`;
  drawRing();
 }
 function drawRing(){
@@ -657,7 +658,8 @@ function recalc(first=false){
  tween($('saved'),saved);
  $('effH').textContent=saved>=0?'Skatt och avgifter i år blir ungefär så mycket lägre':'Skatt och avgifter i år blir ungefär så mycket högre';
  const pfTxt=r.R34>0?`Periodiseringsfonden skjuter upp skatten på ${NE.kr(r.R34)} till ett senare år, senast ${w.year+6}. `:'';
- $('effT').textContent=`${pfTxt}Jämfört med att inte göra några val. Marginalskatten på firmans sista hundralapp är ungefär ${Math.round(tw.marginal*100)} %, egenavgifterna inräknade.`;
+ if(r.R47===0&&res.without.rutor.R47===0){$('effH').textContent='Ingen vinst att planera skatt på i år';$('effT').textContent=r.R48>0?`Firman visar ett underskott på ${NE.kr(r.R48)} i R48. Det förs till Inkomstdeklaration 1, ruta 10.2. Prova Prognos för helåret eller vänta tills mer är bokfört.`:'Resultatet är noll, så det finns inget att skjuta upp skatt på.'}
+ else $('effT').textContent=`${pfTxt}Jämfört med att inte göra några val. Marginalskatten på firmans sista hundralapp är ungefär ${Math.round(tw.marginal*100)} %, egenavgifterna inräknade.`;
  const d=(a,b)=>{const v=Math.round((b-a)/10)*10;return (v>0?'−':v<0?'+':'')+NE.kr(Math.abs(v))};
  $('parts').innerHTML=[['Egenavgifter',to.egen,tw.egen],['Kommunalskatt',to.kommunal,tw.kommunal],['Statlig skatt',to.statlig,tw.statlig],['Skatt på kapital (räntefördelning)',to.kapital,tw.kapital]].filter(([,a,b])=>Math.abs(a)+Math.abs(b)>0).map(([l,a,b])=>`<li><span>${l}</span><span>${d(b,a)}</span></li>`).join('')+`<li><span>Överskott att deklarera</span><span>${NE.kr(r.R47)}</span></li>`;
  $('vres').textContent='';$('vres').className='vres';
