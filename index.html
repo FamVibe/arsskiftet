@@ -795,14 +795,10 @@ $('offBtn').addEventListener('click',async()=>{
 (async()=>{
  const local=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
  MODE=local?'local':'none';setupView();
- try{if(window.claude&&window.claude.use)mcp=await window.claude.use('mcp')}catch(e){mcp=null}
- if(mcp){
-  MODE='mcp';setupView();
-  $('connS').textContent='Kopplat till Accounted i Claude. Sidan läser din bokföring och ändrar inget.';
-  MCP.name=await MCP.company();
-  try{await start(MCP,MCP.name||'Ditt företag');return}
-  catch(e){$('connS').textContent=`Kunde inte läsa Accounted: ${errText(e)} Visar exemplet i stället.`}
- }else if(local){
+ // In Claude the connector can take a while to answer, or never does for a viewer
+ // without it: show the example at once and switch when the bookkeeping is there.
+ const mcpP=window.claude&&window.claude.use?Promise.resolve(window.claude.use('mcp')).catch(()=>null):Promise.resolve(null);
+ if(local){
   const h=location.hash;
   if(/^#(inloggad|koppla)/.test(h))history.replaceState(null,'',location.pathname);
   try{const st=await apiCall('status');if(st&&st.connected){await connectedApi(st,/^#koppla/.test(h));if(h==='#inloggad')$('connS').textContent=`Inloggad i Accounted som ${st.company_name||'ditt företag'}. Sidan läser din bokföring och ändrar inget.`;return}}catch(e){}
@@ -810,6 +806,13 @@ $('offBtn').addEventListener('click',async()=>{
   else if(/^#koppla/.test(h))openSetup();
  }
  await start(window.DEMO,window.DEMO.name).catch(e=>{$('headline').textContent=errText(e)});
+ mcp=await mcpP;
+ if(!mcp)return;
+ MODE='mcp';setupView();
+ $('connS').textContent='Hämtar din bokföring från Accounted…';
+ MCP.name=await MCP.company();
+ try{await start(MCP,MCP.name||'Ditt företag');$('connS').textContent='Kopplat till Accounted i Claude. Sidan läser din bokföring och ändrar inget.'}
+ catch(e){$('connS').textContent=`Kunde inte läsa Accounted: ${errText(e)} Visar exemplet i stället.`;MODE='none';setupView()}
 })();
 })();
 </script>
