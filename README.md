@@ -6,7 +6,7 @@ Sidan visar vad som återstår innan räkenskapsåret kan stängas. Den låter d
 
 ![Årsskiftet: dagar kvar av räkenskapsåret](docs/oversikt.png)
 
-[Film, 24 sekunder](docs/demo.mp4)
+[Film, 28 sekunder](docs/demo.mp4)
 
 ## Funktioner
 
