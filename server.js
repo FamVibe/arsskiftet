@@ -50,32 +50,46 @@ async function status() {
 const cid = async () => { if (!company) await status(); if (!company) throw Object.assign(new Error('Nyckeln når inget företag.'), { status: 400, code: 'NO_COMPANY' }); return company; };
 
 // The year-end check answers with findings; the page reads the same shape as the MCP tool.
+// The engine's own Swedish blocker messages come as YEAR_END_BLOCKER, and the route adds
+// coded findings for drafts, gaps and the trial balance: one item per kind.
+const KIND_OF = [
+  [/slutdatum|inte passerat/i, 'period_not_ended'],
+  [/utkast/i, 'draft_entries'],
+  [/verifikationsnummerglapp|luck/i, 'unexplained_voucher_gap'],
+  [/råbalans|balanserar inte/i, 'trial_balance_unbalanced'],
+  [/banktransaktion|obokförd/i, 'unbooked_transactions'],
+];
 function readinessFrom(d) {
   const findings = d.findings || [];
-  const blockers = [];
+  const byKind = new Map();
+  const others = [];
   const warnings = [];
   let draft_count = 0;
   let unexplained_voucher_gap_count = 0;
   let trial_balance_balanced = true;
+  const add = (kind, message) => { if (!byKind.has(kind)) byKind.set(kind, { kind, message }); };
   for (const f of findings) {
     const msg = String(f.message || '');
     if (f.severity === 'warning') { warnings.push(msg); continue; }
     if (f.code === 'YEAR_END_DRAFTS_PRESENT') {
-      draft_count = Number(f.details && f.details.draft_count) || draft_count || 1;
-      blockers.push({ kind: 'draft_entries', message: draft_count === 1 ? 'Ett utkast är inte bokfört.' : `${draft_count} utkast är inte bokförda.` });
+      draft_count = Number(f.details && f.details.draft_count) || 1;
+      add('draft_entries', draft_count === 1 ? 'Ett utkast är inte bokfört.' : `${draft_count} utkast är inte bokförda.`);
     } else if (f.code === 'YEAR_END_UNEXPLAINED_VOUCHER_GAPS') {
       unexplained_voucher_gap_count = (f.details && Array.isArray(f.details.gaps) ? f.details.gaps.length : 0) || 1;
-      blockers.push({ kind: 'unexplained_voucher_gap', message: `${unexplained_voucher_gap_count} ${unexplained_voucher_gap_count === 1 ? 'lucka' : 'luckor'} i verifikationsnumren saknar förklaring.` });
+      add('unexplained_voucher_gap', `${unexplained_voucher_gap_count} ${unexplained_voucher_gap_count === 1 ? 'lucka' : 'luckor'} i verifikationsnumren saknar förklaring.`);
     } else if (f.code === 'YEAR_END_TRIAL_BALANCE_UNBALANCED') {
       trial_balance_balanced = false;
-      blockers.push({ kind: 'trial_balance_unbalanced', message: 'Debet och kredit går inte jämnt upp.' });
+      add('trial_balance_unbalanced', 'Debet och kredit går inte jämnt upp.');
     } else {
-      const kind = /slutdatum|inte passerat|not ended/i.test(msg) ? 'period_not_ended'
-        : /banktransaktion|obokförd|unbooked/i.test(msg) ? 'unbooked_transactions' : 'other';
-      blockers.push({ kind, message: msg });
+      const hit = KIND_OF.find(([re]) => re.test(msg));
+      if (!hit) { others.push({ kind: 'other', message: msg }); continue; }
+      if (hit[1] === 'trial_balance_unbalanced') trial_balance_balanced = false;
+      // The engine's message names the series and numbers: better than ours.
+      byKind.set(hit[1], { kind: hit[1], message: msg });
     }
   }
-  return { ready: !!d.ready, blockers, warnings, draft_count, unexplained_voucher_gap_count, trial_balance_balanced };
+  // The REST check has no bank step: say so rather than show the bank as done.
+  return { ready: !!d.ready, blockers: [...byKind.values(), ...others], warnings, draft_count, unexplained_voucher_gap_count, trial_balance_balanced, unbooked_checked: byKind.has('unbooked_transactions') };
 }
 
 // Every route here reads. Nothing in this file writes to Accounted.

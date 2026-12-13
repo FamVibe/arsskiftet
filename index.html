@@ -310,7 +310,7 @@ npm start</code></pre>
 
 <footer class="wrap">
  <p><b>Årsskiftet</b> läser bokföringen i Accounted och ändrar ingenting där. NE-rutorna följer samma regler som Accounteds egen beräkning. Skattebeloppen är uppskattningar: grundavdrag, jobbskatteavdrag och nedsättningar av egenavgifterna är inte med. Det är ingen skatterådgivning.</p>
- <p>Gjord för företag som bokför i Accounted, men inte gjord av Accounted. Källkod: <a href="https://github.com/FamVibe/arsskiftet">github.com/FamVibe/arsskiftet</a>.</p>
+ <p>Gjort för företag som bokför i Accounted, men inte av Accounted. Källkod: <a href="https://github.com/FamVibe/arsskiftet">github.com/FamVibe/arsskiftet</a>.</p>
 </footer>
 
 <script id="engine">
@@ -421,6 +421,7 @@ function checklist(r,accruals){
  if(kinds.has('period_not_ended'))out.push({state:'wait',title:'Räkenskapsåret pågår',text:'Bokslutet kan göras när sista dagen har passerat.'});
  else out.push({state:'done',title:'Räkenskapsåret är slut',text:'Perioden kan stängas när resten är klart.'});
  if(kinds.has('unbooked_transactions'))out.push({state:'todo',title:'Obokförda banktransaktioner',text:msg('unbooked_transactions'),how:'Be Claude i Accounted: <b>Bokför mina banktransaktioner</b>. Förslagen läggs fram för ditt godkännande.'});
+ else if(r&&r.unbooked_checked===false)out.push({state:'info',title:'Banktransaktionerna',text:'Den här kontrollen gör Accounted bara i Claude. Se själv efter i Accounted att alla banktransaktioner är bokförda.'});
  else out.push({state:'done',title:'Banken är bokförd',text:'Inga obokförda banktransaktioner hindrar bokslutet.'});
  const drafts=+(r&&r.draft_count)||0;
  if(drafts>0||kinds.has('draft_entries'))out.push({state:'todo',title:drafts===1?'Ett utkast är inte bokfört':`${drafts||'Några'} utkast är inte bokförda`,text:msg('draft_entries')||'Utkast måste bokföras eller tas bort innan året stängs.',how:'Öppna utkasten i Accounted och bokför eller ta bort dem.'});
@@ -586,7 +587,7 @@ function renderFonds(){
  const box=$('fonds');const year=+S.period.period_end.slice(0,4);
  const st=NE.classify(S.inputs.fonder,year);
  box.innerHTML=S.inputs.fonder.map((f,k)=>{const c=st.find(x=>x.cohort_year===+f.cohort_year);
-  const note=!c?'':c.status==='mandatory'?`<span class="st" style="color:var(--amberInk)">Måste tas upp i år (R32).</span>`:c.status==='overdue'?`<span class="st" style="color:var(--red)">Skulle ha tagits upp senast ${c.latest_return_year}. Tas upp i år.</span>`:c.status==='optional'?`<span class="st mut">Får stå kvar till och med ${c.latest_return_year}.</span>`:`<span class="st mut">Årets fond räknas separat.</span>`;
+  const note=!c?'':c.status==='mandatory'?`<span class="st" style="color:var(--amberInk)">Måste tas upp i år (R32).</span>`:c.status==='overdue'?`<span class="st" style="color:var(--red)">Skulle ha tagits upp senast ${c.latest_return_year}. Räknas med i år: kontrollera att den inte redan är upptagen.</span>`:c.status==='optional'?`<span class="st mut">Får stå kvar till och med ${c.latest_return_year}.</span>`:`<span class="st mut">Årets fond räknas separat.</span>`;
   return `<div class="fond"><input aria-label="År" inputmode="numeric" value="${esc(f.cohort_year||'')}" data-k="${k}" data-f="cohort_year" placeholder="År"><input aria-label="Belopp" inputmode="numeric" class="num" value="${f.balance?NE.fmt(f.balance):''}" data-k="${k}" data-f="balance" placeholder="Belopp i kr"><button class="x" type="button" data-del="${k}">Ta bort</button>${note}</div>`}).join('')||'<p class="hint" style="margin:0">Inga tidigare fonder.</p>';
 }
 $('fonds').addEventListener('change',e=>{const t=e.target;if(t.dataset.k==null)return;const f=S.inputs.fonder[+t.dataset.k];f[t.dataset.f]=num(t.value);renderFonds();recalc()});
@@ -714,7 +715,8 @@ async function savePdf(){
   h2('Innan bokslutet');
   for(const c of S.checks||[]){const mark={done:'Klart',todo:'Att göra',wait:'Väntar',info:'Info'}[c.state];font('bold',10,c.state==='todo'?[124,74,0]:c.state==='done'?[44,118,85]:MUT);need(10);doc.text(mark,M,y);font('bold',10);doc.text(T(c.title),M+20,y);y+=4.6;font('normal',9.5,MUT);const ls=doc.splitTextToSize(T(c.text),W-20);need(ls.length*4.3);doc.text(ls,M+20,y);y+=ls.length*4.3+2}
   h2(`NE-bilagan, sida 2 (${i.basis==='prognos'&&S.prog!=null?'prognos för helåret':'bokfört hittills'})`);
-  const rows=[...ROWS,r.R48>0?['R48','Underskott, till Inkomstdeklaration 1 ruta 10.2','',1]:['R47','Överskott, till Inkomstdeklaration 1 ruta 10.1','',1]];
+  const progP=i.basis==='prognos'&&S.prog!=null;
+  const rows=[...ROWS.map(x=>x[0]==='R12'&&progP?['R12','Resultat för helåret (prognos)','',1]:x),r.R48>0?['R48','Underskott, till Inkomstdeklaration 1 ruta 10.2','',1]:['R47','Överskott, till Inkomstdeklaration 1 ruta 10.1','',1]];
   for(const [k,l,,sum] of rows){need(6.5);if(sum){doc.setFillColor(242,245,249);doc.rect(M,y-4.2,W,6,'F')}font('bold',9.5,NIGHT);doc.text(k,M+2,y);font(sum?'bold':'normal',10);doc.text(T(l),M+16,y);font(sum?'bold':'normal',10);doc.text(T(NE.fmt(r[k])),M+W-2,y,{align:'right'});y+=6.2}
   if(w.ovriga.length){y+=2;font('bold',10);need(6);doc.text('Övriga uppgifter',M,y);y+=5;for(const o of w.ovriga){need(5.5);font('normal',9.5);doc.text(T(`${o.faltkod} ${o.label}`),M,y);doc.text(T(NE.fmt(o.amount)),M+W-2,y,{align:'right'});y+=5}}
   h2('Valen');

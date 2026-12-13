@@ -95,9 +95,29 @@ test('brutet första år: räntefördelningen jämkas efter antal månader', () 
   assert.equal(b.rutor.R30, Math.floor(120000 * 18 / 12 * 0.0888));
 });
 
-test('underskott: samma rutor som Accounted gav för ett riktigt underskott', () => {
+test('underskott: samma rutor som Accounteds egen beräkning', () => {
   const b = NE.build(base(-570), { period_start: '2026-07-16', period_end: '2027-12-31' }, {});
   assert.deepEqual([b.rutor.R29, b.rutor.R33, b.rutor.R34, b.rutor.R42, b.rutor.R43, b.rutor.R47, b.rutor.R48], [-570, -570, 0, -570, 0, 0, 570]);
+});
+
+// Samma val skickades till accounted_preview_ef_declaration den 13 december 2026 för ett
+// brutet första år (2026-07-16 till 2027-12-31) med ett litet bokfört underskott.
+// Här står Accounteds svar, ruta för ruta.
+const BRUTET = { period_start: '2026-07-16', period_end: '2027-12-31' };
+const FRAN_ACCOUNTED = [
+  [{ fonder: [{ cohort_year: 2021, balance: 50000 }, { cohort_year: 2024, balance: 12345 }], kapitalunderlag: 200000, sparat: 3000 },
+    { R29: -570, R30: 0, R31: 0, R32: 50000, R33: 49430, R34: 14829, R35: 34601, R42: 34601, R43: 8650, R47: 25951, R48: 0 }, [['8009', 200000], ['8011', 29640]]],
+  [{ fonder: [{ cohort_year: 2019, balance: 80000 }, { cohort_year: 2021, balance: 40000 }], kapitalunderlag: -800000, pfond: 7000 },
+    { R29: -570, R30: 0, R31: 46560, R32: 120000, R33: 165990, R34: 7000, R35: 158990, R42: 158990, R43: 39747, R47: 119243, R48: 0 }, [['8010', 800000]]],
+  [{ fonder: [{ cohort_year: 2021, balance: 333333 }], kapitalunderlag: 1000000 },
+    { R29: -570, R30: 0, R31: 0, R32: 333333, R33: 332763, R34: 99828, R35: 232935, R42: 232935, R43: 58233, R47: 174702, R48: 0 }, [['8009', 1000000], ['8011', 133200]]],
+];
+FRAN_ACCOUNTED.forEach(([input, rutor, ovriga], i) => {
+  test(`samma svar som Accounted, fall ${i + 1}`, () => {
+    const b = NE.build(base(-570), BRUTET, input);
+    for (const [k, v] of Object.entries(rutor)) assert.equal(b.rutor[k], v, k);
+    assert.deepEqual(plain(b.ovriga.map((o) => [o.faltkod, o.amount])), ovriga);
+  });
 });
 
 test('ett önskat belopp över taket begränsas', () => {
@@ -155,6 +175,25 @@ test('exemplet är påhittat och går ihop', () => {
 // ---------- servern ----------
 const { readinessFrom } = require('./server.js');
 
+test('servern: motorns egna meddelanden och de kodade blir en punkt var', () => {
+  const r = readinessFrom({ ready: false, findings: [
+    { severity: 'blocker', code: 'YEAR_END_BLOCKER', message: '2 utkast måste bokföras eller raderas innan bokslut' },
+    { severity: 'blocker', code: 'YEAR_END_BLOCKER', message: 'Oförklarat verifikationsnummerglapp i serie A: 14-15' },
+    { severity: 'blocker', code: 'YEAR_END_BLOCKER', message: 'Råbalansen balanserar inte: debet=10, kredit=9' },
+    { severity: 'blocker', code: 'YEAR_END_BLOCKER', message: 'Perioden är redan stängd' },
+    { severity: 'blocker', code: 'YEAR_END_DRAFTS_PRESENT', message: '2 draft journal entries', details: { draft_count: 2 } },
+    { severity: 'blocker', code: 'YEAR_END_UNEXPLAINED_VOUCHER_GAPS', message: '1 gap', details: { gaps: [1] } },
+    { severity: 'blocker', code: 'YEAR_END_TRIAL_BALANCE_UNBALANCED', message: 'Trial balance does not balance' },
+  ] });
+  assert.deepEqual(r.blockers.map((b) => b.kind), ['draft_entries', 'unexplained_voucher_gap', 'trial_balance_unbalanced', 'other']);
+  assert.equal(r.blockers[1].message, 'Oförklarat verifikationsnummerglapp i serie A: 14-15');
+  assert.equal(r.draft_count, 2);
+  assert.equal(r.trial_balance_balanced, false);
+  const items = NE.checklist(r, null);
+  assert.equal(items.filter((i) => /utkast/i.test(i.title)).length, 1);
+  assert.equal(items.at(-1).text, 'Perioden är redan stängd');
+});
+
 test('servern: bokslutskollen i REST blir samma form som i MCP', () => {
   const r = readinessFrom({ ready: false, findings: [
     { severity: 'blocker', code: 'YEAR_END_BLOCKER', message: 'Perioden kan inte stängas: slutdatumet har inte passerat ännu' },
@@ -166,7 +205,7 @@ test('servern: bokslutskollen i REST blir samma form som i MCP', () => {
   assert.equal(r.unexplained_voucher_gap_count, 3);
   assert.deepEqual(r.blockers.map((b) => b.kind), ['period_not_ended', 'draft_entries', 'unexplained_voucher_gap']);
   assert.deepEqual(r.warnings, ['Valutaposter']);
-  assert.deepEqual(plain(NE.checklist(r, null).map((i) => i.state)), ['wait', 'done', 'todo', 'todo', 'done', 'info']);
+  assert.deepEqual(plain(NE.checklist(r, null).map((i) => i.state)), ['wait', 'info', 'todo', 'todo', 'done', 'info']);
 });
 
 test('servern läser bara: inga skrivande anrop mot Accounted', () => {

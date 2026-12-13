@@ -49,6 +49,8 @@ På Windows kan du i stället dubbelklicka på `start.cmd`. Sidan öppnas på ht
 2. Klistra in nyckeln på sidan.
 3. Kontrollen visar att räkenskapsåret, NE-bilagan och bokslutskollen går att läsa.
 
+Accounteds API har ingen kontroll av obokförda banktransaktioner. På din dator visar sidan därför den punkten som något du själv behöver titta efter. I Claude kontrolleras den.
+
 Vill du slippa klistra in nyckeln varje gång kan du själv välja att spara den i Windows:
 
 ```
@@ -67,7 +69,7 @@ Rutorna följer reglerna i Accounteds öppna källkod (`lib/bokslut/enskild-firm
 - **Räntefördelning (R30 och R31):** positiv räntefördelning är statslåneräntan plus 6 procentenheter. För inkomståret 2026 blir det 8,55 %. Den får vara högst R29. Det som inte används sparas till nästa år. Negativ räntefördelning är obligatorisk när kapitalunderlaget är mindre än −500 000 kr. Ett räkenskapsår som inte är tolv månader jämkas.
 - **Periodiseringsfond:** fonder från tidigare år som har nått sjätte året tas upp i R32. Årets avsättning i R34 får vara högst 30 % av R33.
 - **Egenavgifter (R43):** schablonavdraget är 25 % av R42. Det är 10 % för den som är född 1938–1958 och 20 % vid passiv näringsverksamhet.
-- **Skatten** är en uppskattning. Sidan räknar egenavgifter på 28,97 % och kommunalskatt på överskottet. Över brytpunkten 660 400 kr tillkommer 20 % statlig skatt, och räntefördelning beskattas med 30 % som kapital. Grundavdrag, jobbskatteavdrag och nedsättningen av egenavgifterna är inte med. Uppskattningen duger för att jämföra val, men den är inte en slutskattesedel.
+- **Skatten** är en uppskattning. Sidan räknar egenavgifter på 28,97 % och kommunalskatt på överskottet. Över brytpunkten 660 400 kr tillkommer 20 % statlig skatt, och räntefördelning beskattas med 30 % som kapital. Grundavdrag, jobbskatteavdrag och nedsättningen av egenavgifterna är inte med. Uppskattningen duger för att jämföra val, men den ersätter inte beskedet om slutlig skatt.
 - **Sista dag att deklarera** är 2 maj året efter, eller närmaste vardag efter om den 2 maj är en helg. Datumet gäller när du deklarerar själv utan anstånd.
 - **Det här räknas inte:** expansionsfond (R36 och R37), justeringarna i R15–R28 och R44–R46, och förra årets egenavgifter (R40 och R41). Sidan säger det under rutorna.
 
@@ -89,9 +91,9 @@ Källor: Skatteverkets *Belopp och procent 2026*, Skatteverkets sida om att dekl
 npm test
 ```
 
-24 tester körs med Node:s inbyggda testverktyg.
+28 tester körs med Node:s inbyggda testverktyg.
 
-- **NE-rutorna:** samma fall som i Accounteds motor, till exempel räntefördelning, fonder i sjätte året och R13/R14. Dessutom ett riktigt underskott, som jämförts med Accounteds svar.
+- **NE-rutorna:** samma fall som i Accounteds motor, till exempel räntefördelning, fonder i sjätte året och R13/R14. Dessutom fyra fall där samma val skickades till Accounted och svaret jämfördes ruta för ruta.
 - **Skatten:** periodiseringsfond, statlig skatt över brytpunkten och räntefördelning.
 - **Datum och prognos.**
 - **Bokslutskollen:** att svaret från både MCP och REST blir samma checklista.
@@ -113,4 +115,4 @@ npm test
 
 ## Licens
 
-MIT, se [LICENSE](LICENSE). Årsskiftet är gjord för företag som bokför i Accounted, men den är inte gjord av Accounted. Den är ingen skatterådgivning: kontrollera alltid din deklaration.
+MIT, se [LICENSE](LICENSE). Årsskiftet är gjort för företag som bokför i Accounted, men inte av Accounted. Verktyget ger ingen skatterådgivning, så kontrollera alltid din deklaration.
