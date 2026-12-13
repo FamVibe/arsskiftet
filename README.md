@@ -43,21 +43,21 @@ cd arsskiftet
 npm start
 ```
 
-På Windows kan du i stället dubbelklicka på `start.cmd`. Sidan öppnas på http://localhost:5175. Klicka på **Koppla Accounted** och följ de tre stegen:
+På Windows kan du i stället dubbelklicka på `start.cmd`. Sidan öppnas på http://localhost:5175. Sedan är det två klick:
 
-1. Skapa en API-nyckel i Accounted under Inställningar, API och MCP. Välj snabbvalet *Bara läsa*. Sidan använder behörigheterna `reports:read` och `compliance:read`.
-2. Klistra in nyckeln på sidan.
-3. Kontrollen visar att räkenskapsåret, NE-bilagan och bokslutskollen går att läsa.
+1. Klicka på **Logga in med Accounted** högst upp.
+2. Klicka på **Tillåt åtkomst** i Accounted. Du kommer tillbaka till sidan med din bokföring.
+
+Accounted ger sidan bara läsrätt, och ingen nyckel behövs. Inloggningen hålls i minnet i servern på din dator. Den försvinner när du klickar på Koppla från eller stänger servern. Kopplingen syns också i Accounted under Agenter, Koppla en agent, där du kan ta bort den.
 
 Accounteds API har ingen kontroll av obokförda banktransaktioner. På din dator visar sidan därför den punkten som något du själv behöver titta efter. I Claude kontrolleras den.
 
-Vill du slippa klistra in nyckeln varje gång kan du själv välja att spara den i Windows:
+<details>
+<summary>Hellre en API-nyckel?</summary>
 
-```
-setx ACCOUNTED_API_KEY "gnubok_sk_..."
-```
+Skapa en nyckel i Accounted under Inställningar, API och MCP, och välj snabbvalet *Bara läsa*. Sidan använder `reports:read` och `compliance:read`. Klicka sedan på *Koppla med en API-nyckel i stället* på sidan och klistra in nyckeln. Du kan också spara den i Windows med `setx ACCOUNTED_API_KEY "gnubok_sk_..."` och starta i ett nytt fönster. Så tar du bort den: `reg delete HKCU\Environment /v ACCOUNTED_API_KEY /f`.
 
-Öppna sedan ett nytt fönster och starta igen. Så tar du bort den: `reg delete HKCU\Environment /v ACCOUNTED_API_KEY /f`.
+</details>
 
 **3. Bara exemplet.** Öppna sidan utan koppling så visas ett påhittat företag, Ekholms Trädgårdstjänst.
 
@@ -77,8 +77,9 @@ Källor: Skatteverkets *Belopp och procent 2026*, Skatteverkets sida om att dekl
 
 ## Säkerhet och integritet
 
-- **Bara läsning:** koden innehåller inga anrop som skriver till Accounted. I Claude använder sidan fem verktyg, och alla läser. Den lokala servern gör bara GET-anrop mot Accounteds API, och ett test kontrollerar det.
-- **Nyckeln stannar hos dig:** API-nyckeln hålls bara i minnet i servern på din dator tills du stänger den. Den skickas bara till Accounted, aldrig till webbläsaren, och sidan sparar den aldrig på disk.
+- **Bara läsning:** koden innehåller inga anrop som skriver till Accounted. I Claude använder sidan fem verktyg, och alla läser. Den lokala servern gör bara GET-anrop mot bokföringen. De enda andra anropen är inloggningen, och ett test kontrollerar det.
+- **Inloggning utan lösenord på sidan:** du loggar in hos Accounted, inte på sidan. Servern använder OAuth med PKCE och ber bara om läsrätt (`reports:read` och `compliance:read`).
+- **Nyckeln stannar hos dig:** nyckeln från inloggningen, eller den du klistrar in, hålls bara i minnet i servern på din dator. Den skickas bara till Accounted, aldrig till webbläsaren, och sparas aldrig på disk. Koppla från återkallar inloggningen hos Accounted.
 - **Koppla från när du vill:** knappen Koppla från gör att servern glömmer nyckeln direkt. I Claude visar knappen Visa exemplet det påhittade företaget, så att du kan visa sidan utan dina siffror.
 - **Bara lokalt:** servern lyssnar bara på `127.0.0.1:5175` och svarar bara på anrop från den egna sidan.
 - **Dina val sparas i webbläsaren:** kapitalunderlag, fonder och de andra valen sparas i webbläsarens lagring för ditt företag. De skickas ingenstans.
@@ -97,7 +98,7 @@ npm test
 - **Skatten:** periodiseringsfond, statlig skatt över brytpunkten och räntefördelning.
 - **Datum och prognos.**
 - **Bokslutskollen:** att svaret från både MCP och REST blir samma checklista.
-- **Servern:** körs mot ett låtsas-Accounted. Testerna kontrollerar att nyckeln aldrig skickas tillbaka, att andra webbplatser stoppas, och att alla anrop mot Accounted är GET.
+- **Servern:** körs mot ett låtsas-Accounted. Testerna kontrollerar inloggningen med PKCE, att en felaktig inloggning stoppas, att nyckeln aldrig skickas tillbaka, att andra webbplatser stoppas och att alla anrop mot bokföringen är GET.
 
 ## Skärmbilder
 

@@ -181,7 +181,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
     <button class="btn" id="pdfBtn" type="button" disabled aria-label="Spara bokslutsunderlaget som PDF"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v6.5M3 5l3 3 3-3M1.5 10.5h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>PDF</button>
    </div>
   </header>
-  <p class="conn" id="connS" aria-live="polite">Du tittar på ett påhittat exempelföretag.</p>
+  <p class="conn"><span id="connS" aria-live="polite">Du tittar på ett påhittat exempelföretag.</span> <button class="linkb" id="keyAlt" type="button" hidden>Koppla med en API-nyckel i stället</button></p>
   <p class="pdfmsg" id="pdfMsg" aria-live="polite"></p>
  </div>
 
@@ -198,6 +198,12 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
  <div class="wrap">
   <div class="setup-h"><h2 id="setupH" tabindex="-1">Koppla Accounted</h2><button class="x" id="setupX" type="button">Stäng</button></div>
   <p id="setupLead"></p>
+  <div id="loginBox">
+   <p><a class="btn" href="/login" id="loginBtn">Logga in med Accounted</a></p>
+   <p class="small mut">Accounted öppnas och frågar om sidan får läsa din bokföring. Klicka på Tillåt åtkomst. Sidan får bara läsa rapporterna och bokslutskollen, och ingen nyckel behövs. Kopplingen gäller tills du klickar på Koppla från eller stänger servern. Du kan också ta bort den i Accounted under Agenter, Koppla en agent.</p>
+   <p class="err" id="loginErr" aria-live="polite"></p>
+   <h3 style="margin-top:18px">Eller med en API-nyckel</h3>
+  </div>
   <ol class="steps" id="steps">
    <li id="stKey">
     <h3>Skapa en API-nyckel i Accounted</h3>
@@ -740,16 +746,18 @@ $('pdfBtn').addEventListener('click',savePdf);
 // ---------- connecting Accounted ----------
 let MODE='none',API_ST=null,PAUSED=false;
 function setupView(){
- $('setupBtn').textContent=MODE==='mcp'||API_ST?'Kopplingen':'Koppla Accounted';
+ $('setupBtn').textContent=API_ST?'Kopplingen':MODE==='local'?'Logga in med Accounted':'Koppla Accounted';
+ $('setupBtn').classList.toggle('ghost',!(MODE==='local'&&!API_ST));$('pdfBtn').classList.toggle('ghost',MODE==='local'&&!API_ST);$('keyAlt').hidden=!(MODE==='local'&&!API_ST);$('loginBox').hidden=MODE!=='local'||!!API_ST;
  $('setupBtn').hidden=MODE==='mcp';
  const off=$('offBtn');off.hidden=!(API_ST||MODE==='mcp');
  off.textContent=API_ST?'Koppla från':PAUSED?'Visa min bokföring':'Visa exemplet';
  $('noServer').hidden=MODE!=='none';$('steps').hidden=MODE!=='local';
- $('setupLead').textContent=MODE==='local'?'Tre steg. Sidan läser bara: den bokför inget och ändrar inget i Accounted.':'';
+ $('setupLead').textContent=MODE==='local'?'Sidan läser bara: den bokför inget och ändrar inget i Accounted.':'';
 }
 const openSetup=()=>{$('setup').hidden=false;$('setupBtn').setAttribute('aria-expanded','true');$('setupH').focus()};
 const closeSetup=()=>{$('setup').hidden=true;$('setupBtn').setAttribute('aria-expanded','false')};
-$('setupBtn').addEventListener('click',()=>$('setup').hidden?openSetup():closeSetup());
+$('setupBtn').addEventListener('click',()=>{if(MODE==='local'&&!API_ST){location.href='/login';return}$('setup').hidden?openSetup():closeSetup()});
+$('keyAlt').addEventListener('click',()=>{openSetup();$('keyIn').focus()});
 $('setupX').addEventListener('click',closeSetup);
 async function runCheck(st){
  const ul=$('cks');ul.innerHTML='';$('checkLead').hidden=true;
@@ -776,7 +784,7 @@ $('keyForm').addEventListener('submit',async e=>{
  catch(err){$('keyErr').textContent=err&&err.status===401?'Accounted godkände inte nyckeln. Kontrollera att du kopierade hela nyckeln.':errText(err)}
 });
 $('offBtn').addEventListener('click',async()=>{
- if(API_ST){try{await apiCall('logout',{body:{}})}catch(e){}API_ST=null;$('cks').innerHTML='';$('checkLead').hidden=false;setupView();$('connS').textContent='Frånkopplad. Servern har glömt nyckeln. Du tittar på ett påhittat exempelföretag.';await start(window.DEMO,window.DEMO.name);return}
+ if(API_ST){try{await apiCall('logout',{body:{}})}catch(e){}API_ST=null;$('loginErr').textContent='';$('cks').innerHTML='';$('checkLead').hidden=false;setupView();$('connS').textContent='Frånkopplad. Servern har glömt nyckeln. Du tittar på ett påhittat exempelföretag.';await start(window.DEMO,window.DEMO.name);return}
  if(MODE==='mcp'){PAUSED=!PAUSED;setupView();
   if(PAUSED){$('connS').textContent='Sidan läser inte från Accounted just nu och visar ett påhittat exempel.';await start(window.DEMO,window.DEMO.name)}
   else{$('connS').textContent='Kopplat till Accounted i Claude. Sidan läser din bokföring och ändrar inget.';await start(MCP,MCP.name||'Ditt företag').catch(async e=>{$('connS').textContent=`Kunde inte läsa Accounted: ${errText(e)}`;await start(window.DEMO,window.DEMO.name)})}}
@@ -793,8 +801,11 @@ $('offBtn').addEventListener('click',async()=>{
   try{await start(MCP,MCP.name||'Ditt företag');return}
   catch(e){$('connS').textContent=`Kunde inte läsa Accounted: ${errText(e)} Visar exemplet i stället.`}
  }else if(local){
-  try{const st=await apiCall('status');if(st&&st.connected){await connectedApi(st,/^#koppla/.test(location.hash));return}}catch(e){}
-  if(/^#koppla/.test(location.hash))openSetup();
+  const h=location.hash;
+  if(/^#(inloggad|koppla)/.test(h))history.replaceState(null,'',location.pathname);
+  try{const st=await apiCall('status');if(st&&st.connected){await connectedApi(st,/^#koppla/.test(h));if(h==='#inloggad')$('connS').textContent=`Inloggad i Accounted som ${st.company_name||'ditt företag'}. Sidan läser din bokföring och ändrar inget.`;return}}catch(e){}
+  if(/^#koppla-fel=/.test(h)){$('loginErr').textContent='Inloggningen gick inte: '+decodeURIComponent(h.slice(12));openSetup()}
+  else if(/^#koppla/.test(h))openSetup();
  }
  await start(window.DEMO,window.DEMO.name).catch(e=>{$('headline').textContent=errText(e)});
 })();

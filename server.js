@@ -2,9 +2,11 @@
 // Utan nyckel visar sidan ett påhittat exempelföretag. Med en API-nyckel från Accounted läser den din bokföring:
 //   Windows PowerShell:  $env:ACCOUNTED_API_KEY="gnubok_sk_..."; npm start
 //   macOS/Linux:         ACCOUNTED_API_KEY=gnubok_sk_... npm start
-// Eller klistra in nyckeln på sidan. Den hålls bara i minnet i den här servern tills du stänger den
+// Enklast: klicka på Logga in med Accounted på sidan och godkänn i Accounted (OAuth med PKCE).
+// Eller klistra in en nyckel. Nyckeln hålls bara i minnet i den här servern tills du stänger den
 // och skickas aldrig tillbaka till webbläsaren. Servern läser bara: den har inga anrop som ändrar något i Accounted.
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { exec } = require('child_process');
@@ -13,13 +15,58 @@ const root = __dirname;
 const port = Number(process.env.PORT) || 5175;
 let KEY = (process.env.ACCOUNTED_API_KEY || '').trim();
 const BASE = (process.env.ACCOUNTED_API_URL || 'https://app.accounted.se/api/v1').replace(/\/$/, '');
+const AUTH = (process.env.ACCOUNTED_AUTH_URL || new URL(BASE).origin).replace(/\/$/, '');
+const SCOPES = 'reports:read compliance:read';
+let REFRESH = '';
+let expiresAt = 0;
+let pending = null;
 const types = { '.html': 'text/html; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png', '.mp4': 'video/mp4' };
 
 let company = null;
 let companyName = '';
 
 // The only way this file talks to Accounted: GET.
+// Sign-in with Accounted: the login gives a key that lives an hour and a refresh token
+// that gets a new one. Both stay in this process only.
+const b64url = (buf) => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function tokenCall(form) {
+  const r = await fetch(`${AUTH}/api/mcp-oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: new URLSearchParams(form).toString() });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw Object.assign(new Error(j.error_description || j.error || `Inloggningen misslyckades (HTTP ${r.status})`), { status: 401, code: 'LOGIN_FAILED' });
+  KEY = j.access_token;
+  REFRESH = j.refresh_token || '';
+  expiresAt = Date.now() + (Number(j.expires_in) || 3600) * 1000;
+}
+async function fresh() {
+  if (REFRESH && Date.now() > expiresAt - 60000) await tokenCall({ grant_type: 'refresh_token', refresh_token: REFRESH });
+}
+function loginStart(port) {
+  const verifier = b64url(crypto.randomBytes(32));
+  const state = b64url(crypto.randomBytes(16));
+  const redirect = `http://localhost:${port}/callback`;
+  pending = { verifier, state, redirect, at: Date.now() };
+  const u = new URL(`${AUTH}/api/mcp-oauth/authorize`);
+  u.search = new URLSearchParams({ response_type: 'code', redirect_uri: redirect, code_challenge: b64url(crypto.createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256', state, scope: SCOPES }).toString();
+  return u.toString();
+}
+async function loginFinish(q) {
+  const p = pending;
+  pending = null;
+  if (q.get('error')) throw new Error(q.get('error') === 'access_denied' ? 'Du avbröt inloggningen.' : (q.get('error_description') || q.get('error')));
+  if (!p || q.get('state') !== p.state || Date.now() - p.at > 600000) throw new Error('Inloggningen hade gått ut. Försök igen.');
+  await tokenCall({ grant_type: 'authorization_code', code: q.get('code') || '', code_verifier: p.verifier, redirect_uri: p.redirect });
+  company = null;
+  const st = await status();
+  if (!st.connected) throw new Error('Inloggningen gav inget företag.');
+}
+async function revoke() {
+  const t = REFRESH || KEY;
+  if (!t || !REFRESH) return;
+  try { await fetch(`${AUTH}/api/mcp-oauth/revoke`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: t, token_type_hint: 'refresh_token' }).toString() }); } catch { /* utloggningen sker ändå lokalt */ }
+}
+
 async function get(p, query) {
+  await fresh();
   const url = new URL(BASE + p);
   for (const [k, v] of Object.entries(query || {})) if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
   const r = await fetch(url, { method: 'GET', headers: { Authorization: `Bearer ${KEY}`, Accept: 'application/json' } });
@@ -126,10 +173,10 @@ async function api(req, res, name) {
     for await (const c of req) { size += c.length; if (size > 4096) return send(413, { error: { code: 'TOO_LARGE', message: 'För stor' } }); chunks.push(c); }
     let body = {};
     try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return send(400, { error: { code: 'BAD_JSON', message: 'Ogiltig JSON' } }); }
-    if (name === 'logout') { KEY = ''; company = null; companyName = ''; return send(200, { connected: false, reason: 'no_key' }); }
+    if (name === 'logout') { await revoke(); KEY = ''; REFRESH = ''; expiresAt = 0; company = null; companyName = ''; return send(200, { connected: false, reason: 'no_key' }); }
     const k = String(body.key || '').trim();
     if (!/^gnubok_sk_[A-Za-z0-9_-]{8,}$/.test(k)) return send(400, { error: { code: 'BAD_KEY', message: 'Det ser inte ut som en API-nyckel från Accounted (gnubok_sk_...).' } });
-    const prev = KEY; KEY = k; company = null;
+    const prev = KEY; KEY = k; REFRESH = ''; company = null;
     try {
       const st = await status();
       if (!st.connected) throw Object.assign(new Error('Nyckeln når inget företag.'), { status: 400, code: 'NO_COMPANY' });
@@ -147,6 +194,15 @@ const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
   const m = /^\/api\/accounted\/([a-z]+)$/.exec(pathname);
   if (m) { api(req, res, m[1]); return; }
+  if (pathname === '/login' || pathname === '/callback') {
+    const host = (req.headers.host || '').split(':')[0];
+    if (host !== 'localhost') { res.writeHead(302, { Location: `http://localhost:${port}${req.url}` }).end(); return; }
+    if (pathname === '/login') { res.writeHead(302, { Location: loginStart(port), 'Cache-Control': 'no-store' }).end(); return; }
+    loginFinish(new URL(req.url, 'http://localhost').searchParams)
+      .then(() => res.writeHead(302, { Location: '/#inloggad', 'Cache-Control': 'no-store' }).end())
+      .catch((e) => res.writeHead(302, { Location: '/#koppla-fel=' + encodeURIComponent(e.message), 'Cache-Control': 'no-store' }).end());
+    return;
+  }
   let rel;
   try { rel = decodeURIComponent(pathname); } catch { res.writeHead(400).end(); return; }
   if (rel === '/') rel = '/index.html';

@@ -208,9 +208,10 @@ test('servern: bokslutskollen i REST blir samma form som i MCP', () => {
   assert.deepEqual(plain(NE.checklist(r, null).map((i) => i.state)), ['wait', 'info', 'todo', 'todo', 'done', 'info']);
 });
 
-test('servern läser bara: inga skrivande anrop mot Accounted', () => {
+test('servern läser bara: mot bokföringen bara GET, POST bara för inloggningen', () => {
   const src = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
-  assert.equal((src.match(/fetch\(/g) || []).length, 1);
+  const calls = src.match(/fetch\([^,]+/g) || [];
+  assert.deepEqual(calls, ['fetch(`${AUTH}/api/mcp-oauth/token`', 'fetch(`${AUTH}/api/mcp-oauth/revoke`', 'fetch(url']);
   assert.match(src, /fetch\(url, \{ method: 'GET'/);
 });
 
@@ -220,7 +221,17 @@ function fakeAccounted() {
     const u = new URL(req.url, 'http://x');
     seen.push(`${req.method} ${u.pathname}${u.search}`);
     const ok = (data) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ data }));
-    if (req.headers.authorization !== 'Bearer gnubok_sk_testtesttest') return res.writeHead(401).end(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'Fel nyckel' } }));
+    if (u.pathname === '/api/mcp-oauth/token' && req.method === 'POST') {
+      let body = ''; req.on('data', (c) => body += c); req.on('end', () => {
+        const f = new URLSearchParams(body); seen.push('TOKEN ' + f.get('grant_type'));
+        const ch = require('crypto').createHash('sha256').update(f.get('code_verifier') || '').digest('base64url');
+        if (f.get('grant_type') !== 'authorization_code' || f.get('code') !== 'kod123' || ch !== fake.challenge || !/^http:\/\/localhost:\d+\/callback$/.test(f.get('redirect_uri'))) return res.writeHead(400).end(JSON.stringify({ error: 'invalid_grant' }));
+        res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ access_token: 'gnubok_sk_oauthoauth', token_type: 'Bearer', expires_in: 3600, refresh_token: 'r1' }));
+      });
+      return;
+    }
+    if (u.pathname === '/api/mcp-oauth/revoke' && req.method === 'POST') { seen.push('REVOKE'); return res.writeHead(200).end(); }
+    if (!['Bearer gnubok_sk_testtesttest', 'Bearer gnubok_sk_oauthoauth'].includes(req.headers.authorization)) return res.writeHead(401).end(JSON.stringify({ error: { code: 'UNAUTHORIZED', message: 'Fel nyckel' } }));
     if (u.pathname === '/api-key') return ok({ mode: 'test', companies: [{ id: 'c1', name: 'Testfirman' }] });
     if (u.pathname === '/companies/c1/fiscal-periods') return ok([{ id: '11111111-1111-1111-1111-111111111111', name: '2026', period_start: '2026-01-01', period_end: '2026-12-31' }]);
     if (u.pathname === '/companies/c1/reports/ne-bilaga') {
@@ -233,13 +244,14 @@ function fakeAccounted() {
     }
     res.writeHead(404).end('{}');
   });
-  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ srv, seen, url: `http://127.0.0.1:${srv.address().port}` })));
+  const fake = { srv, seen };
+  return new Promise((r) => srv.listen(0, '127.0.0.1', () => r(Object.assign(fake, { url: `http://127.0.0.1:${srv.address().port}` }))));
 }
 
 test('servern mot ett låtsas-Accounted', async () => {
   const fake = await fakeAccounted();
   const port = 5600 + Math.floor(Math.random() * 300);
-  const child = spawn(process.execPath, ['server.js'], { cwd: __dirname, env: { ...process.env, PORT: String(port), NO_OPEN: '1', ACCOUNTED_API_URL: fake.url, ACCOUNTED_API_KEY: '' }, stdio: 'pipe' });
+  const child = spawn(process.execPath, ['server.js'], { cwd: __dirname, env: { ...process.env, PORT: String(port), NO_OPEN: '1', ACCOUNTED_API_URL: fake.url, ACCOUNTED_AUTH_URL: fake.url, ACCOUNTED_API_KEY: '' }, stdio: 'pipe' });
   try {
     await new Promise((r, j) => { child.stdout.on('data', (d) => /körs på/.test(d) && r()); child.on('exit', j); });
     const at = (p, o) => fetch(`http://localhost:${port}/api/accounted/${p}`, o).then(async (r) => ({ status: r.status, body: await r.json() }));
@@ -262,6 +274,29 @@ test('servern mot ett låtsas-Accounted', async () => {
     assert.equal((await fetch(`http://localhost:${port}/server.js`)).status, 403);
     assert.equal((await post('logout', {})).body.connected, false);
     assert.equal((await at('periods')).status, 400);
-    assert.ok(fake.seen.every((s) => s.startsWith('GET ')), 'bara GET mot Accounted');
+    // Logga in med Accounted: PKCE, state och en kod som byts mot en nyckel i servern
+    const login = await fetch(`http://localhost:${port}/login`, { redirect: 'manual' });
+    assert.equal(login.status, 302);
+    const auth = new URL(login.headers.get('location'));
+    assert.equal(auth.origin + auth.pathname, `${fake.url}/api/mcp-oauth/authorize`);
+    assert.equal(auth.searchParams.get('code_challenge_method'), 'S256');
+    assert.equal(auth.searchParams.get('scope'), 'reports:read compliance:read');
+    assert.equal(auth.searchParams.get('redirect_uri'), `http://localhost:${port}/callback`);
+    fake.challenge = auth.searchParams.get('code_challenge');
+    const wrong = await fetch(`http://localhost:${port}/callback?code=kod123&state=fel`, { redirect: 'manual' });
+    assert.match(wrong.headers.get('location'), /^\/#koppla-fel=/);
+    assert.equal((await at('status')).body.connected, false);
+    const again = new URL((await fetch(`http://localhost:${port}/login`, { redirect: 'manual' })).headers.get('location'));
+    fake.challenge = again.searchParams.get('code_challenge');
+    const cb = await fetch(`http://localhost:${port}/callback?code=kod123&state=${again.searchParams.get('state')}`, { redirect: 'manual' });
+    assert.equal(cb.headers.get('location'), '/#inloggad');
+    const st = (await at('status')).body;
+    assert.equal(st.connected, true);
+    assert.ok(!JSON.stringify(st).includes('gnubok_sk_'));
+    assert.equal((await at('periods')).body.periods.length, 1);
+    await post('logout', {});
+    assert.ok(fake.seen.includes('REVOKE'), 'utloggning återkallar inloggningen');
+    const apiCalls = fake.seen.filter((s) => !/^(TOKEN|REVOKE)|\/api\/mcp-oauth\//.test(s));
+    assert.ok(apiCalls.every((s) => s.startsWith('GET ')), 'bara GET mot bokföringen');
   } finally { child.kill(); fake.srv.close(); }
 });
