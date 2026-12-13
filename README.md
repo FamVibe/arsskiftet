@@ -23,7 +23,7 @@ Sidan visar vad som återstår innan räkenskapsåret kan stängas. Den låter d
 
 ## Kom igång
 
-Det finns tre sätt att använda Årsskiftet.
+Det finns fyra sätt att använda Årsskiftet.
 
 **1. I Claude med Accounted kopplat.** Sidan använder din inloggning, så ingen nyckel behövs. Den använder fem verktyg som alla läser:
 
@@ -59,7 +59,15 @@ Skapa en nyckel i Accounted under Inställningar, API och MCP, och välj snabbva
 
 </details>
 
-**3. Bara exemplet.** Öppna sidan utan koppling så visas ett påhittat företag, Ekholms Trädgårdstjänst.
+**3. Som skill i Claude.** Då bygger din egen Claude sidan åt dig, kopplad till *din* Accounted. Den som öppnar en delad länk till någon annans sida kan inte läsa sin egen bokföring, men med skillen blir sidan din egen.
+
+1. Koppla Accounted i Claude: [accounted.se/docs/api/anslut-claude](https://www.accounted.se/docs/api/anslut-claude).
+2. Installera skillen med `npx skills add FamVibe/arsskiftet`, eller ladda upp mappen [`skills/arsskiftet`](skills/arsskiftet) som skill i Claude.
+3. Skriv till exempel *"Hur ser mitt årsskifte ut?"* eller *"Hur mycket kan jag sätta av till periodiseringsfond i år?"*
+
+Claude går då igenom bokslutet och NE-bilagan i samtalet, och erbjuder att visa samma sida som här.
+
+**4. Bara exemplet.** Öppna sidan utan koppling så visas ett påhittat företag, Ekholms Trädgårdstjänst.
 
 ## Så räknar sidan
 
@@ -92,7 +100,7 @@ Källor: Skatteverkets *Belopp och procent 2026*, Skatteverkets sida om att dekl
 npm test
 ```
 
-28 tester körs med Node:s inbyggda testverktyg.
+29 tester körs med Node:s inbyggda testverktyg.
 
 - **NE-rutorna:** samma fall som i Accounteds motor, till exempel räntefördelning, fonder i sjätte året och R13/R14. Dessutom fyra fall där samma val skickades till Accounted och svaret jämfördes ruta för ruta.
 - **Skatten:** periodiseringsfond, statlig skatt över brytpunkten och räntefördelning.
@@ -112,6 +120,7 @@ npm test
 - `server.js`: lokal server utan externa paket, som bara läser från Accounted
 - `test.js`: testerna
 - `start.cmd`: startar sidan på Windows
+- `skills/arsskiftet/`: skillen, med en kopia av sidan som Claude kan publicera
 - `docs/`: skärmbilder och film
 
 ## Licens

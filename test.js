@@ -300,3 +300,17 @@ test('servern mot ett låtsas-Accounted', async () => {
     assert.ok(apiCalls.every((s) => s.startsWith('GET ')), 'bara GET mot bokföringen');
   } finally { child.kill(); fake.srv.close(); }
 });
+
+test('skillen: rätt format och samma sida som i roten', () => {
+  const md = fs.readFileSync(path.join(__dirname, 'skills/arsskiftet/SKILL.md'), 'utf8');
+  const fm = md.match(/^---\n([\s\S]*?)\n---/)[1];
+  const get = (k) => (fm.match(new RegExp(`^${k}: (.*)$`, 'm')) || [])[1];
+  assert.equal(get('name'), 'arsskiftet');
+  assert.ok(get('description').length < 1024);
+  assert.equal(get('author'), 'XRay89');
+  for (const tool of ['accounted_list_fiscal_periods', 'accounted_get_agent_briefing', 'accounted_year_end_readiness', 'accounted_propose_accruals', 'accounted_preview_ef_declaration']) {
+    assert.ok(md.includes(tool), tool);
+    assert.ok(html.includes(`'${tool}'`), `sidan använder ${tool}`);
+  }
+  assert.equal(fs.readFileSync(path.join(__dirname, 'skills/arsskiftet/index.html'), 'utf8'), html, 'kör: cp index.html skills/arsskiftet/index.html');
+});

@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Årsskiftet</title>
+<meta name="description" content="Bokslutskoll och skatteplanering för enskild firma, från bokföringen i Accounted.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{
+ --night:#12233d;--night2:#1c3456;--snow:#f2f5f9;--paper:#fff;--form:#e4ecf5;--rule:#c3d1e0;--line:#dfe6ee;
+ --ink:#0f1d2e;--mut:#56677c;--amber:#f2a433;--amberInk:#7c4a00;--amberBg:#fff3de;--pine:#2c7655;--pineBg:#e3f2ea;--red:#b53e2a;--redBg:#fbe9e5;
+ --head:"Familjen Grotesk",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--snow);color:var(--ink);font:16px/1.55 var(--body)}
+h1,h2,h3{font-family:var(--head);line-height:1.15;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.num{font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+[hidden]{display:none!important}
+
+/* top and hero share the winter night */
+.night{background:radial-gradient(1200px 500px at 80% 0%,#21406a 0%,transparent 60%),var(--night);color:#eaf1fa}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font:700 21px var(--head);letter-spacing:-.01em}
+.brand svg{width:26px;height:26px}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;color:#c7d5e6}
+.src{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff}
+.src.live{background:var(--pine)}
+.tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:10px;padding:9px 14px;font:600 15px var(--head);cursor:pointer;background:var(--amber);color:#2b1a00}
+.btn:hover{filter:brightness(1.05)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.night .btn.ghost{color:#eaf1fa}
+.btn svg{width:14px;height:14px}
+.linkb{background:none;border:0;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:15px}
+.pdfmsg{font-size:13px;color:#c7d5e6;min-height:1em}
+.conn{font-size:14px;color:#b9c9dc;padding:0 0 6px;max-width:70ch}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:36px;align-items:center;padding-top:26px;padding-bottom:54px}
+.hero h1{font-size:clamp(34px,5.4vw,62px);font-weight:700;letter-spacing:-.025em;max-width:16ch;text-wrap:balance}
+.lead{font-size:clamp(17px,1.8vw,20px);color:#d5e1ee;max-width:46ch;margin:18px 0 0}
+.lead strong{color:#fff}
+.ring{width:100%;max-width:340px;justify-self:center}
+.ring text{font-family:var(--head)}
+@media (max-width:760px){.hero{grid-template-columns:1fr;gap:10px;padding-bottom:40px}.ring{max-width:260px;order:-1}}
+
+main.wrap{padding-bottom:72px}
+section.block{padding:52px 0 0}
+.sechead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.sechead h2{font-size:clamp(26px,3vw,34px);letter-spacing:-.015em}
+.score{font:600 15px var(--head);padding:3px 10px;border-radius:999px;background:var(--form);color:var(--night)}
+.intro{color:var(--mut);max-width:68ch;margin:6px 0 22px}
+
+/* checklist */
+.checks{list-style:none;margin:0;padding:0;background:var(--paper);border-radius:16px;box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line)}
+.ck{display:grid;grid-template-columns:34px 1fr;gap:4px 14px;padding:16px 20px;border-top:1px solid var(--line)}
+.ck:first-child{border-top:0}
+.ck .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;margin-top:1px}
+.ck .ic svg{width:14px;height:14px}
+.ck.done .ic{background:var(--pineBg);color:var(--pine)}
+.ck.todo .ic{background:var(--amberBg);color:var(--amberInk)}
+.ck.wait .ic{background:var(--form);color:var(--night2)}
+.ck.info .ic{background:var(--form);color:var(--mut)}
+.ck h3{font:600 17px var(--head)}
+.ck p{margin:2px 0 0;color:var(--mut);font-size:15px}
+.ck .how{grid-column:2;margin-top:6px;font-size:14.5px;background:var(--snow);border-radius:8px;padding:8px 12px;color:var(--ink)}
+.ck .how b{font-weight:700}
+
+/* planning */
+.plan{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:start}
+@media (min-width:901px){.plan>div:last-child{position:sticky;top:16px}}
+@media (max-width:900px){.plan{grid-template-columns:1fr}}
+@media (max-width:480px){.row{grid-template-columns:40px 1fr auto;padding:7px 12px;gap:10px}.row .v{min-width:0}.ne-h,.ne-f{padding-left:12px;padding-right:12px}.ovr{padding:0 12px 12px}}
+.panel{background:var(--paper);border-radius:16px;padding:22px;box-shadow:0 0 0 1px var(--line)}
+.ctl{padding:16px 0;border-top:1px solid var(--line)}
+.ctl:first-child{padding-top:0;border-top:0}
+.ctl h3{font:600 17px var(--head);margin-bottom:4px}
+.ctl .hint{font-size:14px;color:var(--mut);margin:4px 0 0}
+.seg{display:inline-grid;grid-auto-flow:column;background:var(--form);border-radius:10px;padding:3px;gap:3px;margin-top:6px}
+.seg button{border:0;background:transparent;border-radius:8px;padding:7px 12px;cursor:pointer;font:600 14px var(--head);color:var(--night2)}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(18,35,61,.18)}
+.seg button small{display:block;font:400 12.5px var(--body);color:var(--mut)}
+.slide{display:flex;align-items:center;gap:12px;margin-top:10px}
+input[type=range]{flex:1;accent-color:var(--amber);height:28px}
+.big{font:700 24px var(--head);min-width:9ch;text-align:right}
+.quick{display:flex;gap:8px;margin-top:6px}
+.chip{border:1px solid var(--rule);background:var(--paper);border-radius:999px;padding:3px 11px;font-size:13.5px;cursor:pointer}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:8px}
+@media (max-width:480px){.fields{grid-template-columns:1fr}}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:14px;color:var(--mut);min-width:0}
+label.f input,label.f select{width:100%;min-width:0;border:1.5px solid var(--rule);border-radius:9px;padding:8px 10px;background:var(--paper);font-size:16px;color:var(--ink)}
+.fonds{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.fond{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:center}
+.fond input{min-width:0;border:1.5px solid var(--rule);border-radius:9px;padding:7px 9px;width:100%}
+.fond .st{grid-column:1/-1;font-size:13px;margin-top:-2px}
+.x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:14px;text-decoration:underline}
+
+/* the NE form */
+.ne{background:var(--paper);border-radius:6px;box-shadow:0 0 0 1px var(--rule),0 10px 30px -18px rgba(18,35,61,.45);overflow:hidden}
+.ne-h{background:var(--form);padding:14px 18px;border-bottom:2px solid var(--night2);display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.ne-h b{font:700 17px var(--head)}
+.ne-h span{font-size:13px;color:var(--mut)}
+.row{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:7px 18px;border-top:1px solid var(--line);transition:background-color .9s}
+.row .r{font:700 12px var(--head);color:var(--night2);border:1.5px solid var(--rule);border-radius:4px;text-align:center;padding:2px 0}
+.row .l{font-size:14.5px}
+.row .l small{display:block;color:var(--mut);font-size:12.5px}
+.row .v{font:600 16px var(--head);text-align:right;min-width:10ch;font-variant-numeric:tabular-nums}
+.row.sum{background:var(--snow)}
+.row.sum .l{font-weight:700}
+.row.zero .v{color:#9aa9ba;font-weight:500}
+.row.active .r{background:var(--amber);border-color:var(--amber);color:#2b1a00}
+.row.bump{background:var(--amberBg);transition:none}
+.row.out{background:var(--night);color:#fff}
+.row.out .r{color:#fff;border-color:rgba(255,255,255,.4)}
+.row.out .l small{color:#b9c9dc}
+.ne-f{padding:12px 18px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+.ovr{margin:0;padding:0 18px 14px;list-style:none;font-size:14px}
+.ovr li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+
+.effect{margin-top:28px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;background:var(--night);color:#eaf1fa;border-radius:18px;padding:28px}
+@media (max-width:820px){.effect{grid-template-columns:1fr}}
+.effect h3{font:600 16px var(--head);color:#c7d5e6}
+.saved{font:700 clamp(38px,5vw,56px) var(--head);letter-spacing:-.02em;color:var(--amber);margin:4px 0}
+.effect p{margin:6px 0 0;color:#d5e1ee}
+.parts{list-style:none;margin:0;padding:0}
+.parts li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:15px}
+.parts li span:last-child{font-variant-numeric:tabular-nums;font-weight:700}
+.verify{margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.vres{font-size:14.5px}
+.vres.ok{color:#9be0bd}.vres.bad{color:#ffb4a3}
+
+.dates{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.dates li{background:var(--paper);border-radius:14px;padding:18px;box-shadow:0 0 0 1px var(--line)}
+.dates .d{font:700 22px var(--head)}
+.dates .t{font-weight:700;margin-top:4px}
+.dates p{margin:4px 0 0;color:var(--mut);font-size:14.5px}
+.dates li.next{box-shadow:0 0 0 2px var(--amber)}
+
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:14px}
+footer p{max-width:80ch;margin:4px 0}
+
+/* setup */
+.setup{background:var(--paper);border-bottom:1px solid var(--line);padding:28px 0}
+.setup-h{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.setup h2{font-size:26px}
+.steps{margin:18px 0 0;padding-left:22px;display:grid;gap:18px}
+.steps h3{font:600 18px var(--head)}
+.steps p{margin:4px 0}
+.keyf{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.keyf input{flex:1;min-width:220px;border:1.5px solid var(--rule);border-radius:10px;padding:9px 12px}
+.err{color:var(--red);min-height:1.2em;margin:4px 0}
+.cks{list-style:none;padding:0;margin:8px 0}
+.cks li{display:grid;grid-template-columns:22px 150px 1fr;gap:8px;padding:5px 0;font-size:15px;border-top:1px solid var(--line)}
+.cks li::before{content:"…";color:var(--mut)}
+.cks li.ok::before{content:"✓";color:var(--pine);font-weight:700}
+.cks li.warn::before{content:"!";color:var(--amberInk);font-weight:700}
+.cks li.fail::before{content:"✕";color:var(--red);font-weight:700}
+.cks li b{font-weight:700}
+pre{background:var(--snow);border-radius:10px;padding:12px 14px;overflow:auto;font-size:14px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="night">
+ <div class="wrap">
+  <header class="top">
+   <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="none" stroke="#6f8bb0" stroke-width="3"/><path d="M13 3a10 10 0 1 1-9.4 6.6" fill="none" stroke="#eaf1fa" stroke-width="3" stroke-linecap="round"/><circle cx="13" cy="3" r="3.2" fill="#f2a433"/></svg>Årsskiftet</div>
+   <div class="who"><span id="who">Exempelföretaget</span><span class="src" id="src">Exempel</span></div>
+   <div class="tools">
+    <button class="btn ghost" id="setupBtn" type="button" aria-controls="setup" aria-expanded="false">Koppla Accounted</button>
+    <button class="btn ghost" id="offBtn" type="button" hidden></button>
+    <button class="btn" id="pdfBtn" type="button" disabled aria-label="Spara bokslutsunderlaget som PDF"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v6.5M3 5l3 3 3-3M1.5 10.5h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>PDF</button>
+   </div>
+  </header>
+  <p class="conn"><span id="connS" aria-live="polite">Du tittar på ett påhittat exempelföretag.</span> <button class="linkb" id="keyAlt" type="button" hidden>Koppla med en API-nyckel i stället</button></p>
+  <p class="pdfmsg" id="pdfMsg" aria-live="polite"></p>
+ </div>
+
+ <div class="wrap hero">
+  <div>
+   <h1 id="headline">Räknar…</h1>
+   <p class="lead" id="lead"></p>
+  </div>
+  <svg class="ring" id="ring" viewBox="0 0 320 320" role="img" aria-label="Räkenskapsåret"></svg>
+ </div>
+</div>
+
+<section class="setup" id="setup" hidden aria-labelledby="setupH">
+ <div class="wrap">
+  <div class="setup-h"><h2 id="setupH" tabindex="-1">Koppla Accounted</h2><button class="x" id="setupX" type="button">Stäng</button></div>
+  <p id="setupLead"></p>
+  <div id="loginBox">
+   <p><a class="btn" href="/login" id="loginBtn">Logga in med Accounted</a></p>
+   <p class="small mut">Accounted öppnas och frågar om sidan får läsa din bokföring. Klicka på Tillåt åtkomst. Sidan får bara läsa rapporterna och bokslutskollen, och ingen nyckel behövs. Kopplingen gäller tills du klickar på Koppla från eller stänger servern. Du kan också ta bort den i Accounted under Agenter, Koppla en agent.</p>
+   <p class="err" id="loginErr" aria-live="polite"></p>
+   <h3 style="margin-top:18px">Eller med en API-nyckel</h3>
+  </div>
+  <ol class="steps" id="steps">
+   <li id="stKey">
+    <h3>Skapa en API-nyckel i Accounted</h3>
+    <p>Logga in i Accounted och gå till Inställningar, API och MCP. Under Utvecklare klickar du på Skapa nyckel. Ge den ett namn, till exempel Årsskiftet, och välj snabbvalet Bara läsa under Behörigheter. Kopiera nyckeln.</p>
+    <p class="small mut">Sidan använder <code>reports:read</code> för NE-bilagan och räkenskapsåret och <code>compliance:read</code> för bokslutskollen. Båda ingår i Bara läsa.</p>
+   </li>
+   <li id="stPaste">
+    <h3>Klistra in nyckeln här</h3>
+    <form class="keyf" id="keyForm" autocomplete="off">
+     <input id="keyIn" type="password" placeholder="gnubok_sk_..." aria-label="API-nyckel från Accounted" spellcheck="false">
+     <button class="btn" type="submit">Koppla</button>
+    </form>
+    <p class="err" id="keyErr" aria-live="polite"></p>
+    <p class="small mut">Nyckeln skickas till servern på din dator och hålls där i minnet tills du stänger den. Den sparas inte och visas aldrig igen på sidan.</p>
+   </li>
+   <li id="stCheck">
+    <h3>Kontrollen</h3>
+    <p class="small mut" id="checkLead">När nyckeln är inne provar sidan varje del och visar resultatet här.</p>
+    <ul class="cks" id="cks"></ul>
+   </li>
+  </ol>
+  <div id="noServer" hidden>
+   <p>Den här sidan visar bara exemplet. För att läsa din egen bokföring kör du den på din dator, eller öppnar den i Claude med Accounted kopplat.</p>
+   <pre><code>git clone https://github.com/FamVibe/arsskiftet.git
+cd arsskiftet
+npm start</code></pre>
+   <p class="small mut">På Windows kan du i stället dubbelklicka på <code>start.cmd</code>. Det krävs Node.js 18 eller senare. Sidan öppnas på http://localhost:5175.</p>
+  </div>
+ </div>
+</section>
+
+<main class="wrap">
+ <section class="block" aria-labelledby="checksH">
+  <div class="sechead"><h2 id="checksH">Innan bokslutet</h2><span class="score" id="score"></span></div>
+  <p class="intro">Det här måste vara klart innan räkenskapsåret kan stängas. Listan kommer från Accounteds egen bokslutskontroll.</p>
+  <ul class="checks" id="checkList"></ul>
+ </section>
+
+ <section class="block" aria-labelledby="planH">
+  <div class="sechead"><h2 id="planH">Planera skatten</h2></div>
+  <p class="intro">Ändra valen till vänster så fylls NE-bilagans sida 2 i till höger. Inget av detta bokförs: en enskild firma gör valen bara i deklarationen.</p>
+  <div class="plan">
+   <div class="panel" id="controls">
+    <div class="ctl">
+     <h3>Räkna på</h3>
+     <div class="seg" role="group" aria-label="Vilket resultat">
+      <button type="button" id="bBooked" aria-pressed="true">Bokfört hittills<small id="bBookedV"></small></button>
+      <button type="button" id="bProg" aria-pressed="false">Prognos för helåret<small id="bProgV"></small></button>
+     </div>
+     <p class="hint" id="basisHint"></p>
+    </div>
+    <div class="ctl">
+     <h3><label for="pf">Periodiseringsfond i år</label></h3>
+     <div class="slide"><input type="range" id="pf" min="0" max="0" step="100" value="0"><span class="big num" id="pfV">0 kr</span></div>
+     <div class="quick"><button class="chip" type="button" id="pfNone">Ingen</button><button class="chip" type="button" id="pfMax">Max</button></div>
+     <p class="hint" id="pfHint"></p>
+    </div>
+    <div class="ctl">
+     <h3>Räntefördelning</h3>
+     <div class="fields">
+      <label class="f">Kapitalunderlag (förra årets NE, 8009)<input id="ku" inputmode="numeric" class="num" placeholder="0"></label>
+      <label class="f">Sparat fördelningsbelopp (8011)<input id="sp" inputmode="numeric" class="num" placeholder="0"></label>
+     </div>
+     <p class="hint" id="rfHint"></p>
+    </div>
+    <div class="ctl">
+     <h3>Tidigare periodiseringsfonder</h3>
+     <div class="fonds" id="fonds"></div>
+     <button class="chip" type="button" id="addFond" style="margin-top:8px">Lägg till en fond</button>
+     <p class="hint">Enskild firma bokför inte fonderna, så de står bara i dina tidigare NE-bilagor (R34). En fond ska tas upp senast det sjätte året efter avsättningen.</p>
+    </div>
+    <div class="ctl">
+     <h3>Din situation</h3>
+     <div class="fields">
+      <label class="f">Lön och annan förvärvsinkomst per år<input id="oth" inputmode="numeric" class="num" placeholder="0"></label>
+      <label class="f">Kommunalskatt i %<input id="kom" inputmode="decimal" class="num" placeholder="32,38"></label>
+      <label class="f">Egenavgifter<select id="cat"><option value="full">Född 1959 eller senare</option><option value="pensioner">Född 1938–1958</option><option value="passive">Passiv näringsverksamhet</option></select></label>
+     </div>
+     <p class="hint" id="catHint">Lönen avgör om du hamnar över brytpunkten för statlig skatt. Snittet för kommunalskatten 2026 är 32,38 %.</p>
+    </div>
+   </div>
+
+   <div>
+    <div class="ne" id="ne" aria-live="off">
+     <div class="ne-h"><b>NE-bilagan, sida 2</b><span id="neP"></span></div>
+     <div id="neRows"></div>
+     <ul class="ovr" id="ovr"></ul>
+     <div class="ne-f" id="neF">Rutorna räknas som i Accounted. R15–R28, R36–R39 och R44–R46 räknas inte här.</div>
+    </div>
+   </div>
+  </div>
+
+  <div class="effect" aria-live="polite">
+   <div>
+    <h3 id="effH">Skatt och avgifter i år, jämfört med inga val</h3>
+    <div class="saved num" id="saved">0 kr</div>
+    <p id="effT"></p>
+    <div class="verify" id="verifyBox" hidden><button class="btn" type="button" id="verifyBtn">Låt Accounted räkna om</button><span class="vres" id="vres" aria-live="polite"></span></div>
+   </div>
+   <ul class="parts" id="parts"></ul>
+  </div>
+ </section>
+
+ <section class="block" aria-labelledby="datesH">
+  <div class="sechead"><h2 id="datesH">Viktiga datum</h2></div>
+  <p class="intro">Datum för deklarationen gäller när du deklarerar själv i e-tjänsten. Med anstånd eller ombud kan andra datum gälla.</p>
+  <ol class="dates" id="dates"></ol>
+ </section>
+</main>
+
+<footer class="wrap">
+ <p><b>Årsskiftet</b> läser bokföringen i Accounted och ändrar ingenting där. NE-rutorna följer samma regler som Accounteds egen beräkning. Skattebeloppen är uppskattningar: grundavdrag, jobbskatteavdrag och nedsättningar av egenavgifterna är inte med. Det är ingen skatterådgivning.</p>
+ <p>Gjort för företag som bokför i Accounted, men inte av Accounted. Källkod: <a href="https://github.com/FamVibe/arsskiftet">github.com/FamVibe/arsskiftet</a>.</p>
+</footer>
+
+<script id="engine">
+// The NE-bilaga sida 2 arithmetic, ported from Accounted's open source engine
+// (lib/bokslut/enskild-firma). Pure functions, tested in test.js.
+(function(g){
+const SLR_PCT={2024:2.62,2025:1.96,2026:2.55,2027:2.88};
+const CAT={full:{s:25,a:.2897,label:'egenavgifter 28,97 %'},pensioner:{s:10,a:.1021,label:'ålderspensionsavgift 10,21 %'},passive:{s:20,a:.2426,label:'särskild löneskatt 24,26 %'}};
+const PFOND_RATE=.30,PFOND_YEARS=6;
+const BRYT={full:660400,passive:660400,pensioner:760500};
+// whole kronor, öre dropped toward zero (SFL 22 kap 1 §)
+const kr0=x=>{const o=Math.round((+x||0)*100);return (o<0?-1:1)*Math.floor(Math.abs(o)/100)||0};
+// pct of base in whole kronor, computed in integer öre and basis points
+const pctOf=(base,pct)=>Math.floor(Math.round(base*100)*Math.round(pct*100)/1e6);
+const months=(ps,pe)=>{const [a,b]=ps.split('-').map(Number),[c,d]=pe.split('-').map(Number);return (c-a)*12+(d-b)+1};
+const fmt=n=>Math.round(n).toLocaleString('sv-SE').replace(/-/g,'−');
+const kr=n=>fmt(n)+' kr';
+const pctTxt=p=>p.toLocaleString('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function rantefordelning({kapitalunderlag=0,sparat=0,r29=0,ps,pe}){
+ const none={r30:0,r31:0,sparatUt:0,kuRequired:false,ars:0,posPct:null,negPct:null,warnings:[]};
+ const ku=+kapitalunderlag||0,sp=Math.max(0,kr0(sparat));
+ if(ku===0&&sp===0)return none;
+ const y=+pe.slice(0,4),slr=SLR_PCT[y];
+ if(slr==null){if(ku<0&&ku>=-500000&&sp===0)return none;return {...none,warnings:[`Räntesatsen för räntefördelning inkomstår ${y} är inte känd ännu. Räntefördelning räknas inte.`]}}
+ const m=months(ps,pe),after=ps>='2025-01-01';
+ const posPct=Math.max(0,slr)+6,negPct=Math.max(.5,slr)+1,negLimit=after?-500000:-50000;
+ const posOk=after?ku>=0:ku>50000;
+ const fb=(b,p)=>pctOf(m===12?b:b*m/12,p);
+ const ars=posOk?fb(ku,posPct):0,spUse=after?sp:0;
+ const r30=Math.min(ars+spUse,Math.max(0,kr0(r29)));
+ const sparatUt=ars+sp-r30;
+ const r31=ku<negLimit?fb(Math.abs(ku),negPct):0;
+ return {r30,r31,sparatUt,kuRequired:r30>0||r31>0||sparatUt>sp,ars,posPct,negPct,months:m,warnings:[]};
+}
+function classify(fonder,year){
+ const by=new Map();
+ for(const f of fonder||[]){const y=+f.cohort_year,b=+f.balance;if(!Number.isInteger(y)||!(b>0))continue;by.set(y,Math.round(((by.get(y)||0)+b)*100)/100)}
+ return [...by.entries()].sort((a,b)=>a[0]-b[0]).map(([cohort_year,balance])=>{const latest=cohort_year+PFOND_YEARS;
+  return {cohort_year,balance,latest_return_year:latest,status:cohort_year>=year?'invalid':latest<year?'overdue':latest===year?'mandatory':'optional'}});
+}
+function build(base,period,input={}){
+ const year=+period.period_end.slice(0,4);
+ const cat=CAT[input.category]?input.category:'full';
+ const R12=kr0(base.R12),R13=Math.max(0,kr0(base.R13)),R14=Math.max(0,kr0(base.R14));
+ const R29=R12+R13-R14;
+ const rf=rantefordelning({kapitalunderlag:input.kapitalunderlag,sparat:input.sparat,r29:R29,ps:period.period_start,pe:period.period_end});
+ const fonder=classify(input.fonder,year);
+ const due=fonder.filter(f=>f.status==='mandatory'||f.status==='overdue');
+ const R32=kr0(due.reduce((s,f)=>s+f.balance,0));
+ const R30=rf.r30,R31=rf.r31;
+ const R33=R29-R30+R31+R32;
+ const pfMax=Math.floor(Math.max(0,Math.floor(R33))*PFOND_RATE);
+ const want=input.pfond==null?pfMax:Math.max(0,Math.floor(+input.pfond||0));
+ const R34=Math.min(want,pfMax);
+ const R35=R33-R34,R36=0,R37=0,R38=0,R39=0;
+ const R40=Math.max(0,kr0(input.priorSchablon||0)),R41=kr0(input.priorCharged||0);
+ const R42=R35-R36+R37-R38-R39+R40-R41;
+ const R43=pctOf(Math.max(0,Math.round(R42*100)/100),CAT[cat].s);
+ const net=R42-R43,R47=Math.max(0,net),R48=Math.max(0,-net);
+ const ovriga=[];const ku=kr0(input.kapitalunderlag||0);
+ if(rf.kuRequired&&ku>0)ovriga.push({faltkod:'8009',label:'Kapitalunderlag för räntefördelning (positivt)',amount:ku});
+ if(rf.kuRequired&&ku<0)ovriga.push({faltkod:'8010',label:'Kapitalunderlag för räntefördelning (negativt)',amount:-ku});
+ if(rf.sparatUt>0)ovriga.push({faltkod:'8011',label:'Positivt fördelningsbelopp som sparas till nästa beskattningsår',amount:rf.sparatUt});
+ return {rutor:{R12,R13,R14,R29,R30,R31,R32,R33,R34,R35,R36,R37,R38,R39,R40,R41,R42,R43,R47,R48},pfMax,rf,fonder,due,ovriga,category:cat,year,warnings:rf.warnings};
+}
+// Rough tax on the firm's result: egenavgifter, kommunal and statlig skatt on
+// R47, 30 % on the räntefördelning moved to kapital. No grundavdrag,
+// jobbskatteavdrag or nedsättning: good for comparing choices, not a bill.
+function tax(rutor,opt={}){
+ const cat=CAT[opt.category]?opt.category:'full';
+ const k=(opt.kommun==null||!(opt.kommun>0)?32.38:+opt.kommun)/100;
+ const other=Math.max(0,+opt.other||0),bp=BRYT[cat],inc=rutor.R47;
+ const egen=inc*CAT[cat].a,kommunal=inc*k;
+ const statlig=.2*(Math.max(0,other+inc-bp)-Math.max(0,other-bp));
+ const kapital=.3*(rutor.R30-rutor.R31);
+ // per krona of R42: the schablonavdrag in R43 takes its share first
+ const marginal=(1-CAT[cat].s/100)*(CAT[cat].a+k+(other+inc>bp?.2:0));
+ return {egen,kommunal,statlig,kapital,total:egen+kommunal+statlig+kapital,marginal};
+}
+function plan(base,period,input,opt){
+ const ku=+input.kapitalunderlag||0;
+ const withC=build(base,period,input);
+ const without=build(base,period,{...input,pfond:0,kapitalunderlag:ku<0?ku:0,sparat:0});
+ const a=tax(withC.rutor,{...opt,category:withC.category}),b=tax(without.rutor,{...opt,category:without.category});
+ return {with:withC,without,taxWith:a,taxWithout:b,saved:b.total-a.total};
+}
+const dayMs=864e5;
+const dnum=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/dayMs;
+const iso=n=>new Date(n*dayMs).toISOString().slice(0,10);
+function projection(r12,period,today){
+ if(today>=period.period_end||today<period.period_start)return null;
+ const total=dnum(period.period_end)-dnum(period.period_start)+1,gone=dnum(today)-dnum(period.period_start)+1;
+ if(gone<28)return null;
+ return Math.round(r12*total/gone/100)*100;
+}
+// NE with Inkomstdeklaration 1: 2 May the year after, moved to the next weekday.
+function deadline(periodEnd){
+ let n=Date.UTC(+periodEnd.slice(0,4)+1,4,2)/dayMs;
+ while([0,6].includes(new Date(n*dayMs).getUTCDay()))n++;
+ return iso(n);
+}
+const daysLeft=(today,end)=>dnum(end)-dnum(today);
+// Accounted's year-end readiness as a list a person can work through.
+function checklist(r,accruals){
+ const out=[];const bl=(r&&r.blockers)||[];const kinds=new Set(bl.map(b=>b.kind));
+ const msg=k=>(bl.find(b=>b.kind===k)||{}).message;
+ if(kinds.has('period_not_ended'))out.push({state:'wait',title:'Räkenskapsåret pågår',text:'Bokslutet kan göras när sista dagen har passerat.'});
+ else out.push({state:'done',title:'Räkenskapsåret är slut',text:'Perioden kan stängas när resten är klart.'});
+ if(kinds.has('unbooked_transactions'))out.push({state:'todo',title:'Obokförda banktransaktioner',text:msg('unbooked_transactions'),how:'Be Claude i Accounted: <b>Bokför mina banktransaktioner</b>. Förslagen läggs fram för ditt godkännande.'});
+ else if(r&&r.unbooked_checked===false)out.push({state:'info',title:'Banktransaktionerna',text:'Den här kontrollen gör Accounted bara i Claude. Se själv efter i Accounted att alla banktransaktioner är bokförda.'});
+ else out.push({state:'done',title:'Banken är bokförd',text:'Inga obokförda banktransaktioner hindrar bokslutet.'});
+ const drafts=+(r&&r.draft_count)||0;
+ if(drafts>0||kinds.has('draft_entries'))out.push({state:'todo',title:drafts===1?'Ett utkast är inte bokfört':`${drafts||'Några'} utkast är inte bokförda`,text:msg('draft_entries')||'Utkast måste bokföras eller tas bort innan året stängs.',how:'Öppna utkasten i Accounted och bokför eller ta bort dem.'});
+ else out.push({state:'done',title:'Inga utkast',text:'Alla verifikationer är bokförda.'});
+ const gaps=+(r&&r.unexplained_voucher_gap_count)||0;
+ if(gaps>0||kinds.has('unexplained_voucher_gap'))out.push({state:'todo',title:'Luckor i verifikationsnumren',text:msg('unexplained_voucher_gap')||`${gaps} luckor saknar förklaring.`,how:'Verifikationsnumren ska löpa utan luckor (BFNAR 2013:2 punkt 5.9). Skriv i Accounted varför numret saknas.'});
+ else out.push({state:'done',title:'Verifikationsnumren hänger ihop',text:'Inga oförklarade luckor.'});
+ if(r&&r.trial_balance_balanced===false||kinds.has('trial_balance_unbalanced'))out.push({state:'todo',title:'Huvudboken balanserar inte',text:msg('trial_balance_unbalanced')||'Debet och kredit går inte jämnt upp.',how:'Be Claude i Accounted att hitta felet innan bokslutet.'});
+ else out.push({state:'done',title:'Huvudboken balanserar',text:'Debet och kredit går jämnt upp.'});
+ if(accruals!=null){
+  if(accruals>0)out.push({state:'todo',title:accruals===1?'Ett förslag på periodisering':`${accruals} förslag på periodiseringar`,text:'Accounted har hittat kostnader eller intäkter som hör till ett annat år.',how:'Be Claude i Accounted: <b>Föreslå periodiseringar för bokslutet</b>. Inget bokförs förrän du godkänner.'});
+  else out.push({state:'done',title:'Periodiseringar',text:'Accounted hittar inga periodiseringar att göra.'});
+ }
+ const known=new Set(['period_not_ended','unbooked_transactions','draft_entries','unexplained_voucher_gap','trial_balance_unbalanced']);
+ for(const b of bl)if(!known.has(b.kind))out.push({state:'todo',title:'Måste åtgärdas',text:b.message||b.kind});
+ for(const w of (r&&r.warnings)||[])out.push({state:'info',title:'Bra att veta',text:String(w)});
+ return out;
+}
+g.NE={SLR_PCT,CAT,kr0,pctOf,months,fmt,kr,pctTxt,rantefordelning,classify,build,tax,plan,projection,deadline,daysLeft,checklist,dnum,iso};
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+
+<script id="demo">
+// A made-up company. Nothing here is anyone's real bookkeeping.
+window.DEMO={
+ kind:'demo',name:'Ekholms Trädgårdstjänst',today:'2026-12-13',
+ period:{id:'demo',name:'2026',period_start:'2026-01-01',period_end:'2026-12-31'},
+ base:{R12:486240,R13:3200,R14:0},
+ readiness:{ready:false,blockers:[
+  {kind:'period_not_ended',severity:'high',message:'Perioden kan inte stängas: slutdatumet har inte passerat ännu'},
+  {kind:'unbooked_transactions',severity:'high',message:'7 banktransaktioner från 28 november till 11 december är inte bokförda.'},
+  {kind:'draft_entries',severity:'high',message:'Ett utkast från 2 december (Bensin, Circle K) är inte bokfört.'}],
+  warnings:[],draft_count:1,unexplained_voucher_gap_count:0,trial_balance_balanced:true},
+ accruals:1,
+ inputs:{basis:'prognos',pfond:null,kapitalunderlag:180000,sparat:0,fonder:[{cohort_year:2020,balance:32000},{cohort_year:2023,balance:41000}],other:0,kommun:32.38,category:'full'},
+};
+</script>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const todayIso=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const MONTHS=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+const dTxt=(s,year=true)=>`${+s.slice(8)} ${MONTHS[+s.slice(5,7)-1]}${year?' '+s.slice(0,4):''}`;
+const errText=e=>e&&e.status===401?'Accounted godkände inte nyckeln.':e&&(e.code==='INSUFFICIENT_SCOPE'||e.status===403)?'Nyckeln saknar behörighet för den delen.':e&&(e.code==='EF_DECLARATION_WRONG_LEGAL_FORM'||e.code==='TAX_DECL_NE_WRONG_LEGAL_FORM')?'Årsskiftet är gjort för enskild firma, och det här företaget har en annan bolagsform.':(e&&e.message)||'Något gick fel.';
+const num=v=>{const n=parseFloat(String(v||'').replace(/\s/g,'').replace(/−/g,'-').replace(',','.'));return isFinite(n)?n:0};
+
+// ---------- sources ----------
+const SRV='Accounted';let mcp=null;
+const payloadOf=r=>r&&r.payload!=null?r.payload:r;
+const call=async(tool,input)=>{const r=await mcp.callTool(SRV,tool,input);const p=payloadOf(r);if(p&&p.error)throw Object.assign(new Error(p.error.message_sv||p.error.message||'Fel från Accounted'),{code:p.error.code});return typeof p==='string'?JSON.parse(p):p};
+const pickPeriod=(list,today)=>{const ps=list.filter(p=>p&&p.period_start&&p.period_end).sort((a,b)=>a.period_start<b.period_start?-1:1);return ps.find(p=>p.period_start<=today&&today<=p.period_end)||ps.filter(p=>p.period_start<=today).pop()||ps[0]||null};
+const toInput=i=>{const o={};if(i.kapitalunderlag)o.kapitalunderlag=i.kapitalunderlag;if(i.sparat)o.sparat_fordelningsbelopp=i.sparat;if(i.pfond!=null)o.pfond_desired_amount=i.pfond;const f=(i.fonder||[]).filter(x=>x.cohort_year&&x.balance>0);if(f.length)o.pfond_existing_fonder=f.map(x=>({cohort_year:+x.cohort_year,balance:+x.balance}));return o};
+const MCP={
+ kind:'mcp',name:'',
+ periods:async()=>(await call('accounted_list_fiscal_periods',{})).periods||[],
+ async company(){try{const b=await call('accounted_get_agent_briefing',{});return (b&&b.company&&b.company.name)||''}catch(e){return ''}},
+ async base(pid){const p=await call('accounted_preview_ef_declaration',{fiscal_period_id:pid});const r=p.rutor||{};return {R12:r.R12??p.bookedSurplus??0,R13:r.R13||0,R14:r.R14||0,category:p.egenavgiftCategory&&p.egenavgiftCategory.category}},
+ readiness:pid=>call('accounted_year_end_readiness',{fiscal_period_id:pid}),
+ async accruals(pid){try{const a=await call('accounted_propose_accruals',{fiscal_period_id:pid});return (a.proposals||[]).length}catch(e){return null}},
+ async verify(pid,inputs){const p=await call('accounted_preview_ef_declaration',{fiscal_period_id:pid,...toInput(inputs)});return p.rutor||{}},
+};
+async function apiCall(name,o={}){
+ const r=await fetch('/api/accounted/'+name+(o.query||''),o.body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o.body)}:{});
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok){const e=(j&&j.error)||{};throw Object.assign(new Error(e.message||('HTTP '+r.status)),{status:r.status,code:e.code})}
+ return j;
+}
+const API={
+ kind:'api',name:'',
+ periods:async()=>(await apiCall('periods')).periods||[],
+ base:pid=>apiCall('base',{query:'?period_id='+encodeURIComponent(pid)}),
+ readiness:pid=>apiCall('readiness',{query:'?period_id='+encodeURIComponent(pid)}),
+ accruals:async()=>null,
+};
+
+// ---------- state ----------
+const S={src:null,live:false,company:'',period:null,base:null,readiness:null,accruals:null,today:todayIso(),inputs:null,prog:null,res:null,prev:{}};
+const storeKey=()=>`arsskiftet:${S.company}:${S.period&&S.period.id}`;
+const save=()=>{if(!S.live)return;try{localStorage.setItem(storeKey(),JSON.stringify(S.inputs))}catch(e){}};
+const load=()=>{try{const v=JSON.parse(localStorage.getItem(storeKey())||'null');return v&&typeof v==='object'?v:null}catch(e){return null}};
+
+async function start(src,name){
+ const live=src.kind!=='demo';
+ const today=src.today||todayIso();
+ let period,base,readiness,accruals;
+ if(live){
+  const list=await src.periods();period=pickPeriod(list,today);
+  if(!period)throw new Error('Det finns inget räkenskapsår i Accounted än.');
+  [base,readiness,accruals]=await Promise.all([src.base(period.id),src.readiness(period.id).catch(()=>null),src.accruals(period.id)]);
+ }else({period,base,readiness,accruals}=src);
+ if((!name||name==='Ditt företag')&&base.company_name)name=base.company_name;
+ Object.assign(S,{src,live,company:name,period,base,readiness,accruals,today});
+ const def={basis:'booked',pfond:null,kapitalunderlag:0,sparat:0,fonder:[],other:0,kommun:32.38,category:base.category||'full'};
+ S.inputs=live?{...def,...(load()||{})}:JSON.parse(JSON.stringify(src.inputs));
+ if(live&&base.category)S.inputs.category=base.category;
+ S.prog=NE.projection(NE.kr0(base.R12),period,today);
+ if(S.prog==null)S.inputs.basis='booked';
+ $('who').textContent=name;const sb=$('src');sb.textContent=live?'Din bokföring':'Exempel';sb.className='src'+(live?' live':'');
+ $('verifyBox').hidden=src.kind!=='mcp';$('vres').textContent='';
+ fillControls();renderHero();renderChecks();recalc(true);renderDates();
+ $('pdfBtn').disabled=false;
+}
+
+// ---------- hero ----------
+function renderHero(){
+ const p=S.period,left=NE.daysLeft(S.today,p.period_end),r12=NE.kr0(S.base.R12);
+ const h=$('headline'),l=$('lead');
+ if(S.today>p.period_end){h.textContent='Året är slut. Dags för bokslut.';}
+ else if(left===0)h.textContent='I dag är sista dagen på räkenskapsåret.';
+ else h.textContent=`${left} ${left===1?'dag':'dagar'} kvar av räkenskapsåret.`;
+ const res=r12>=0?`ett resultat på <strong>${NE.kr(r12)}</strong>`:`ett underskott på <strong>${NE.kr(-r12)}</strong>`;
+ l.innerHTML=`${esc(S.company)} har bokfört ${res} ${S.today>p.period_end?`för ${esc(p.name||'året')}`:'hittills'}.`+(S.prog!=null?(S.prog>=0?` Räknat på hela året blir det ungefär <strong>${NE.kr(S.prog)}</strong>.`:` Räknat på hela året blir det ett underskott på ungefär <strong>${NE.kr(-S.prog)}</strong>.`):'')+` Bokslutsdagen är ${dTxt(p.period_end)}.`;
+ drawRing();
+}
+function drawRing(){
+ const p=S.period,svg=$('ring');const n=Math.max(1,NE.months(p.period_start,p.period_end));
+ const cx=160,cy=160,R=118,W=20,gap=n>14?.6:1.4;
+ const pt=(a,r)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
+ const arc=(a0,a1,r)=>{const [x0,y0]=pt(a0,r),[x1,y1]=pt(a1,r);return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`};
+ const [sy,sm]=p.period_start.split('-').map(Number);
+ let s='';
+ const t=S.today;
+ for(let i=0;i<n;i++){
+  const y=sy+Math.floor((sm-1+i)/12),m=(sm-1+i)%12;const a0=i/n*360+gap,a1=(i+1)/n*360-gap;
+  const first=`${y}-${String(m+1).padStart(2,'0')}-01`,lastD=new Date(Date.UTC(y,m+1,0)).getUTCDate(),last=`${y}-${String(m+1).padStart(2,'0')}-${lastD}`;
+  const from=i===0?p.period_start:first,to=i===n-1?p.period_end:last;
+  s+=`<path d="${arc(a0,a1,R)}" stroke="rgba(255,255,255,.14)" stroke-width="${W}" fill="none"/>`;
+  let f=t>to?1:t<from?0:(NE.dnum(t)-NE.dnum(from)+1)/(NE.dnum(to)-NE.dnum(from)+1);
+  if(f>0)s+=`<path d="${arc(a0,a0+(a1-a0)*f,R)}" stroke="${f<1?'#9fb8d8':'#eaf1fa'}" stroke-width="${W}" fill="none"/>`;
+  const [lx,ly]=pt((a0+a1)/2,R+W/2+13);
+  s+=`<text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle" font-size="${n>14?9:11}" fill="#8ea6c4">${MONTHS[m][0].toUpperCase()}</text>`;
+ }
+ const ended=t>p.period_end,left=NE.daysLeft(t,p.period_end);
+ s+=`<circle cx="${cx}" cy="${cy-R}" r="22" fill="#f2a433" opacity=".22"><animate attributeName="r" values="18;26;18" dur="3.2s" repeatCount="${reduce?0:'indefinite'}"/></circle><circle cx="${cx}" cy="${cy-R}" r="8" fill="#f2a433"/>`;
+ s+=`<text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="54" font-weight="700" fill="#fff">${ended?'✓':Math.max(0,left)}</text>`;
+ s+=`<text x="${cx}" y="${cy+20}" text-anchor="middle" font-size="15" fill="#c7d5e6">${ended?'året är slut':left===1?'dag kvar':'dagar kvar'}</text>`;
+ s+=`<text x="${cx}" y="${cy+44}" text-anchor="middle" font-size="13" fill="#8ea6c4">bokslut ${dTxt(p.period_end)}</text>`;
+ svg.innerHTML=s;svg.setAttribute('aria-label',`${p.name||'Räkenskapsåret'}: ${ended?'slut':left+' dagar kvar'}, bokslut ${dTxt(p.period_end)}`);
+}
+
+// ---------- checklist ----------
+const ICON={done:'<path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',todo:'<path d="M7 2.5v6M7 11.3v.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',wait:'<circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 4.3V7l1.8 1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',info:'<path d="M7 6v5M7 3v.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'};
+function renderChecks(){
+ const ul=$('checkList');
+ if(!S.readiness){ul.innerHTML='<li class="ck info"><span class="ic"><svg viewBox="0 0 14 14">'+ICON.info+'</svg></span><div><h3>Bokslutskollen kunde inte läsas</h3><p>Nyckeln behöver behörigheten compliance:read. Resten av sidan fungerar ändå.</p></div></li>';$('score').textContent='';S.checks=[];return}
+ const items=NE.checklist(S.readiness,S.accruals);S.checks=items;
+ const real=items.filter(i=>i.state!=='info'&&i.state!=='wait');const done=real.filter(i=>i.state==='done').length;
+ $('score').textContent=`${done} av ${real.length} klara`;
+ ul.innerHTML=items.map(i=>`<li class="ck ${i.state}"><span class="ic" aria-label="${{done:'Klart',todo:'Att göra',wait:'Väntar',info:'Info'}[i.state]}"><svg viewBox="0 0 14 14">${ICON[i.state]}</svg></span><div><h3>${esc(i.title)}</h3><p>${esc(i.text)}</p></div>${i.how?`<p class="how">${i.how}</p>`:''}</li>`).join('');
+}
+
+// ---------- planning ----------
+function fillControls(){
+ const i=S.inputs;
+ $('ku').value=i.kapitalunderlag?NE.fmt(i.kapitalunderlag):'';$('sp').value=i.sparat?NE.fmt(i.sparat):'';
+ $('oth').value=i.other?NE.fmt(i.other):'';$('kom').value=String(i.kommun??32.38).replace('.',',');$('cat').value=i.category||'full';
+ $('bBookedV').textContent=NE.kr(NE.kr0(S.base.R12));$('bProgV').textContent=S.prog!=null?NE.kr(S.prog):'året är slut';$('bProg').disabled=S.prog==null;
+ renderFonds();
+}
+function renderFonds(){
+ const box=$('fonds');const year=+S.period.period_end.slice(0,4);
+ const st=NE.classify(S.inputs.fonder,year);
+ box.innerHTML=S.inputs.fonder.map((f,k)=>{const c=st.find(x=>x.cohort_year===+f.cohort_year);
+  const note=!c?'':c.status==='mandatory'?`<span class="st" style="color:var(--amberInk)">Måste tas upp i år (R32).</span>`:c.status==='overdue'?`<span class="st" style="color:var(--red)">Skulle ha tagits upp senast ${c.latest_return_year}. Räknas med i år: kontrollera att den inte redan är upptagen.</span>`:c.status==='optional'?`<span class="st mut">Får stå kvar till och med ${c.latest_return_year}.</span>`:`<span class="st mut">Årets fond räknas separat.</span>`;
+  return `<div class="fond"><input aria-label="År" inputmode="numeric" value="${esc(f.cohort_year||'')}" data-k="${k}" data-f="cohort_year" placeholder="År"><input aria-label="Belopp" inputmode="numeric" class="num" value="${f.balance?NE.fmt(f.balance):''}" data-k="${k}" data-f="balance" placeholder="Belopp i kr"><button class="x" type="button" data-del="${k}">Ta bort</button>${note}</div>`}).join('')||'<p class="hint" style="margin:0">Inga tidigare fonder.</p>';
+}
+$('fonds').addEventListener('change',e=>{const t=e.target;if(t.dataset.k==null)return;const f=S.inputs.fonder[+t.dataset.k];f[t.dataset.f]=num(t.value);renderFonds();recalc()});
+$('fonds').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.inputs.fonder.splice(+d,1);renderFonds();recalc()});
+$('addFond').addEventListener('click',()=>{S.inputs.fonder.push({cohort_year:+S.period.period_end.slice(0,4)-1,balance:0});renderFonds();const ins=$('fonds').querySelectorAll('input');if(ins.length)ins[ins.length-1].focus()});
+for(const [id,key] of [['ku','kapitalunderlag'],['sp','sparat'],['oth','other']])$(id).addEventListener('change',e=>{S.inputs[key]=num(e.target.value);e.target.value=S.inputs[key]?NE.fmt(S.inputs[key]):'';recalc()});
+$('kom').addEventListener('change',e=>{const v=num(e.target.value);S.inputs.kommun=v>0&&v<50?v:32.38;e.target.value=String(S.inputs.kommun).replace('.',',');recalc()});
+$('cat').addEventListener('change',e=>{S.inputs.category=e.target.value;recalc()});
+$('bBooked').addEventListener('click',()=>{S.inputs.basis='booked';recalc()});
+$('bProg').addEventListener('click',()=>{S.inputs.basis='prognos';recalc()});
+$('pf').addEventListener('input',e=>{const v=+e.target.value,mx=+e.target.max;S.inputs.pfond=v>=mx-100?null:v;recalc()});
+$('pfNone').addEventListener('click',()=>{S.inputs.pfond=0;recalc()});
+$('pfMax').addEventListener('click',()=>{S.inputs.pfond=null;recalc()});
+
+const ROWS=[
+ ['R12','Bokfört resultat','Från bokföringen',1],
+ ['R13','Kostnader som inte får dras av','Till exempel representation'],
+ ['R14','Intäkter som inte ska beskattas',''],
+ ['R29','Resultat före räntefördelning','R12 + R13 − R14',1],
+ ['R30','Positiv räntefördelning','Flyttas till kapital, 30 % skatt'],
+ ['R31','Negativ räntefördelning',''],
+ ['R32','Återförd periodiseringsfond','Tidigare fonder som tas upp nu'],
+ ['R33','Resultat före periodiseringsfond','Taket för fonden räknas på den här raden',1],
+ ['R34','Avsättning till periodiseringsfond','Högst 30 % av R33'],
+ ['R35','Resultat efter periodiseringsfond','',1],
+ ['R42','Resultat före avdrag för egenavgifter','',1],
+ ['R43','Schablonavdrag för egenavgifter',''],
+];
+function basisBase(){const b=S.base;return S.inputs.basis==='prognos'&&S.prog!=null?{...b,R12:S.prog}:b}
+function recalc(first=false){
+ const i=S.inputs,p=S.period;
+ $('bBooked').setAttribute('aria-pressed',String(i.basis!=='prognos'));$('bProg').setAttribute('aria-pressed',String(i.basis==='prognos'));
+ $('basisHint').textContent=i.basis==='prognos'?`Bokfört resultat räknat upp till hela året, från ${dTxt(p.period_start,false)} till ${dTxt(S.today,false)}. Det är bara en linjär prognos.`:'Det som är bokfört i dag. Allt som bokförs före bokslutet ändrar siffrorna.';
+ const opt={other:i.other,kommun:i.kommun,category:i.category};
+ const res=NE.plan(basisBase(),p,i,opt);S.res=res;
+ const w=res.with,r=w.rutor;
+ // slider
+ const pf=$('pf');pf.max=String(w.pfMax);pf.value=String(r.R34);pf.disabled=w.pfMax===0;
+ $('pfV').textContent=NE.kr(r.R34);
+ $('pfHint').textContent=w.pfMax===0?'Det finns inget överskott att sätta av till en fond.':`Högst ${NE.kr(w.pfMax)}, alltså 30 % av R33. Fonden ska tas upp som inkomst senast ${w.year+6}.`;
+ // räntefördelning
+ const rf=w.rf;let t='';
+ if(!i.kapitalunderlag&&!i.sparat)t='Har firman ett positivt kapitalunderlag kan en del av vinsten beskattas som kapital, med 30 %.';
+ else if(rf.warnings.length)t=rf.warnings[0];
+ else{if(rf.r30>0)t=`${NE.pctTxt(rf.posPct)} % ger ${NE.kr(rf.r30)} som beskattas som kapital i stället för som näringsinkomst.`;if(rf.r31>0)t+=` Negativ räntefördelning ${NE.kr(rf.r31)} måste läggas till.`;if(rf.sparatUt>0)t+=` ${NE.kr(rf.sparatUt)} sparas till nästa år.`;if(!t)t='Ingen räntefördelning i år.'}
+ $('rfHint').textContent=t.trim();
+ $('catHint').textContent=`${NE.CAT[w.category].label[0].toUpperCase()+NE.CAT[w.category].label.slice(1)} och ${NE.CAT[w.category].s} % schablonavdrag i R43. Lönen avgör om du hamnar över brytpunkten för statlig skatt.`;
+ // the form
+ $('neP').textContent=`${p.name||'Räkenskapsåret'}, ${p.period_start} till ${p.period_end}`;
+ const active=new Set();if(r.R30)active.add('R30');if(r.R32)active.add('R32');if(r.R34)active.add('R34');if(r.R31)active.add('R31');
+ const prog=i.basis==='prognos'&&S.prog!=null;
+ let h=ROWS.map(([k,l,sub,sum])=>(k==='R12'&&prog?[k,'Resultat för helåret',`Prognos. Bokfört hittills: ${NE.kr(NE.kr0(S.base.R12))}`,sum]:[k,l,sub,sum])).map(([k,l,sub,sum])=>`<div class="row${sum?' sum':''}${r[k]===0&&!sum?' zero':''}${active.has(k)?' active':''}" data-r="${k}"><span class="r">${k}</span><span class="l">${esc(l)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="v">${NE.fmt(r[k])}</span></div>`).join('');
+ h+=r.R48>0?`<div class="row out" data-r="R48"><span class="r">R48</span><span class="l">Underskott<small>Förs till Inkomstdeklaration 1, ruta 10.2</small></span><span class="v">${NE.fmt(r.R48)}</span></div>`
+  :`<div class="row out" data-r="R47"><span class="r">R47</span><span class="l">Överskott<small>Förs till Inkomstdeklaration 1, ruta 10.1</small></span><span class="v">${NE.fmt(r.R47)}</span></div>`;
+ $('neRows').innerHTML=h;
+ if(!first&&!reduce)for(const el of $('neRows').children){const k=el.dataset.r;if(S.prev[k]!==undefined&&S.prev[k]!==r[k]){el.classList.add('bump');requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('bump')))}}
+ S.prev={...r};
+ $('ovr').innerHTML=w.ovriga.length?w.ovriga.map(o=>`<li><span>${esc(o.faltkod)} ${esc(o.label)}</span><span class="num">${NE.kr(o.amount)}</span></li>`).join(''):'';
+ // effect
+ const tw=res.taxWith,to=res.taxWithout,saved=Math.round(res.saved/100)*100;
+ tween($('saved'),saved);
+ $('effH').textContent=saved>=0?'Skatt och avgifter i år blir ungefär så mycket lägre':'Skatt och avgifter i år blir ungefär så mycket högre';
+ const pfTxt=r.R34>0?`Periodiseringsfonden skjuter upp skatten på ${NE.kr(r.R34)} till ett senare år, senast ${w.year+6}. `:'';
+ if(r.R47===0&&res.without.rutor.R47===0){$('effH').textContent='Ingen vinst att planera skatt på i år';$('effT').textContent=r.R48>0?`Firman visar ett underskott på ${NE.kr(r.R48)} i R48. Det förs till Inkomstdeklaration 1, ruta 10.2.${S.prog>0&&i.basis!=='prognos'?' Prova Prognos för helåret.':''}`:'Resultatet är noll, så det finns inget att skjuta upp skatt på.'}
+ else $('effT').textContent=`${pfTxt}Jämfört med att inte göra några val. Marginalskatten på firmans sista hundralapp är ungefär ${Math.round(tw.marginal*100)} %, egenavgifterna inräknade.`;
+ const d=(a,b)=>{const v=Math.round((b-a)/10)*10;return (v>0?'−':v<0?'+':'')+NE.kr(Math.abs(v))};
+ $('parts').innerHTML=[['Egenavgifter',to.egen,tw.egen],['Kommunalskatt',to.kommunal,tw.kommunal],['Statlig skatt',to.statlig,tw.statlig],['Skatt på kapital (räntefördelning)',to.kapital,tw.kapital]].filter(([,a,b])=>Math.abs(a)+Math.abs(b)>0).map(([l,a,b])=>`<li><span>${l}</span><span>${d(b,a)}</span></li>`).join('')+`<li><span>Överskott att deklarera</span><span>${NE.kr(r.R47)}</span></li>`;
+ $('vres').textContent='';$('vres').className='vres';
+ save();renderDates();
+}
+let tw0=0,twRaf=0;
+function tween(el,to){
+ cancelAnimationFrame(twRaf);const from=tw0;tw0=to;
+ if(reduce||from===to){el.textContent=NE.kr(Math.abs(to));return}
+ const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/450),e=1-Math.pow(1-k,3);el.textContent=NE.kr(Math.abs(Math.round((from+(to-from)*e)/100)*100));if(k<1)twRaf=requestAnimationFrame(step)};twRaf=requestAnimationFrame(step);
+}
+
+// Accounted recomputes the same choices on the booked result: the rutor must agree.
+$('verifyBtn').addEventListener('click',async()=>{
+ const v=$('vres');v.className='vres';v.textContent='Accounted räknar…';$('verifyBtn').disabled=true;
+ try{
+  const mine=NE.build(S.base,S.period,S.inputs).rutor;
+  const theirs=await MCP.verify(S.period.id,{...S.inputs,pfond:mine.R34});
+  const keys=['R29','R30','R31','R32','R33','R34','R35','R42','R43'];
+  const diff=keys.filter(k=>theirs[k]!==undefined&&theirs[k]!==mine[k]);
+  if(diff.length){v.className='vres bad';v.textContent=`Accounted får andra belopp i ${diff.join(', ')}: ${diff.map(k=>`${k} ${NE.fmt(theirs[k])}`).join(', ')}. Lita på Accounted.`}
+  else{v.className='vres ok';v.textContent=`Accounted räknade fram samma ${keys.length} rutor på det bokförda resultatet. R34: ${NE.kr(mine.R34)}, R43: ${NE.kr(mine.R43)}.`}
+ }catch(e){v.className='vres bad';v.textContent=errText(e)}
+ finally{$('verifyBtn').disabled=false}
+});
+
+// ---------- dates ----------
+function renderDates(){
+ if(!S.period||!S.res)return;
+ const p=S.period,w=S.res.with,dl=NE.deadline(p.period_end);
+ const items=[
+  {d:p.period_end,t:'Räkenskapsåret slutar',x:'Allt som hör till året ska bokföras på det, även det som betalas efteråt.'},
+  {d:dl,t:'Deklarera senast',x:'Inkomstdeklaration 1 med NE-bilagan. Accounted kan ta fram NE-bilagan som SRU-fil.'},
+ ];
+ for(const f of w.due)items.push({d:p.period_end,t:`Fonden från ${f.cohort_year} tas upp`,x:`${NE.kr(f.balance)} läggs till resultatet i R32 i år.`});
+ if(w.rutor.R34>0)items.push({d:`${w.year+6}-12-31`,t:`Årets fond tas upp senast`,x:`${NE.kr(w.rutor.R34)} som sätts av i år ska tas upp senast i deklarationen för ${w.year+6}.`});
+ items.sort((a,b)=>a.d<b.d?-1:1);
+ const nxt=items.find(i=>i.d>=S.today);
+ $('dates').innerHTML=items.map(i=>`<li class="${i===nxt?'next':''}"><div class="d">${dTxt(i.d)}</div><div class="t">${esc(i.t)}</div><p>${esc(i.x)}</p></li>`).join('');
+}
+
+// ---------- PDF ----------
+let jsp=null;
+function loadPdf(){if(window.jspdf)return Promise.resolve(window.jspdf);return jsp||(jsp=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=()=>window.jspdf?res(window.jspdf):rej(new Error('PDF-verktyget laddades inte.'));sc.onerror=()=>{jsp=null;rej(new Error('Kunde inte ladda PDF-verktyget. Kontrollera internetanslutningen.'))};document.head.appendChild(sc)}))}
+const fileSafe=t=>String(t).replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim();
+async function savePdf(){
+ if(!S.res)return;const btn=$('pdfBtn');btn.disabled=true;$('pdfMsg').textContent='Skapar PDF…';
+ try{
+  const {jsPDF}=await loadPdf();const doc=new jsPDF({unit:'mm',format:'a4'});
+  const T=x=>String(x==null?'':x).replace(/−/g,'-').replace(/[  ]/g,' ');
+  const INK=[15,29,46],MUT=[86,103,124],RULE=[220,228,238],NIGHT=[18,35,61],AMB=[242,164,51];
+  const M=18,PW=210,PH=297,W=PW-2*M;let y=M;
+  const need=h=>{if(y+h>PH-M-8){doc.addPage();y=M}};
+  const font=(st,sz,c=INK)=>{doc.setFont('helvetica',st);doc.setFontSize(sz);doc.setTextColor(...c)};
+  const para=(t,sz=10,c=INK,lh=4.6)=>{font('normal',sz,c);const ls=doc.splitTextToSize(T(t),W);need(ls.length*lh);doc.text(ls,M,y);y+=ls.length*lh};
+  const h2=t=>{need(16);y+=5;font('bold',13);doc.text(T(t),M,y);y+=2;doc.setDrawColor(...RULE);doc.setLineWidth(.3);doc.line(M,y,M+W,y);y+=5};
+  const p=S.period,w=S.res.with,r=w.rutor,i=S.inputs;
+  font('normal',10,MUT);doc.text('Bokslutsunderlag från Årsskiftet',M,y);y+=9;
+  font('bold',22);doc.text(T(S.company+(S.live?'':' (påhittat exempel)')),M,y);y+=7;
+  font('normal',10,MUT);doc.text(T(`Räkenskapsår ${p.name||''}, ${p.period_start} till ${p.period_end}. Skapad ${todayIso()}.`),M,y);y+=4;
+  h2('Innan bokslutet');
+  for(const c of S.checks||[]){const mark={done:'Klart',todo:'Att göra',wait:'Väntar',info:'Info'}[c.state];font('bold',10,c.state==='todo'?[124,74,0]:c.state==='done'?[44,118,85]:MUT);need(10);doc.text(mark,M,y);font('bold',10);doc.text(T(c.title),M+20,y);y+=4.6;font('normal',9.5,MUT);const ls=doc.splitTextToSize(T(c.text),W-20);need(ls.length*4.3);doc.text(ls,M+20,y);y+=ls.length*4.3+2}
+  h2(`NE-bilagan, sida 2 (${i.basis==='prognos'&&S.prog!=null?'prognos för helåret':'bokfört hittills'})`);
+  const progP=i.basis==='prognos'&&S.prog!=null;
+  const rows=[...ROWS.map(x=>x[0]==='R12'&&progP?['R12','Resultat för helåret (prognos)','',1]:x),r.R48>0?['R48','Underskott, till Inkomstdeklaration 1 ruta 10.2','',1]:['R47','Överskott, till Inkomstdeklaration 1 ruta 10.1','',1]];
+  for(const [k,l,,sum] of rows){need(6.5);if(sum){doc.setFillColor(242,245,249);doc.rect(M,y-4.2,W,6,'F')}font('bold',9.5,NIGHT);doc.text(k,M+2,y);font(sum?'bold':'normal',10);doc.text(T(l),M+16,y);font(sum?'bold':'normal',10);doc.text(T(NE.fmt(r[k])),M+W-2,y,{align:'right'});y+=6.2}
+  if(w.ovriga.length){y+=2;font('bold',10);need(6);doc.text('Övriga uppgifter',M,y);y+=5;for(const o of w.ovriga){need(5.5);font('normal',9.5);doc.text(T(`${o.faltkod} ${o.label}`),M,y);doc.text(T(NE.fmt(o.amount)),M+W-2,y,{align:'right'});y+=5}}
+  h2('Valen');
+  para(`Periodiseringsfond: ${NE.kr(r.R34)} av högst ${NE.kr(w.pfMax)}. Kapitalunderlag för räntefördelning: ${NE.kr(i.kapitalunderlag||0)}. Sparat fördelningsbelopp: ${NE.kr(i.sparat||0)}.`);
+  if(w.fonder.length)para('Tidigare fonder: '+w.fonder.map(f=>`${f.cohort_year} ${NE.kr(f.balance)} (${f.status==='optional'?'får stå kvar till '+f.latest_return_year:f.status==='invalid'?'räknas inte':'tas upp i år'})`).join(', ')+'.');
+  y+=2;doc.setFillColor(...NIGHT);need(24);doc.roundedRect(M,y,W,20,3,3,'F');font('normal',9.5,[199,213,230]);doc.text(T(S.res.saved>=0?'Skatt och avgifter i år blir ungefär så mycket lägre':'Skatt och avgifter i år blir ungefär så mycket högre'),M+6,y+7);font('bold',18,AMB);doc.text(T(NE.kr(Math.abs(Math.round(S.res.saved/100)*100))),M+6,y+15.5);y+=26;
+  para(`Uppskattning jämfört med inga val, med kommunalskatt ${String(i.kommun).replace('.',',')} % och annan förvärvsinkomst ${NE.kr(i.other||0)}. Grundavdrag, jobbskatteavdrag och nedsättningar av egenavgifterna är inte med.`,9,MUT,4.2);
+  h2('Viktiga datum');
+  for(const li of $('dates').children){need(6);font('bold',10);doc.text(T(li.querySelector('.d').textContent),M,y);font('normal',10);doc.text(T(li.querySelector('.t').textContent),M+44,y);y+=5.8}
+  const n=doc.getNumberOfPages();
+  for(let k=1;k<=n;k++){doc.setPage(k);font('normal',7.5,MUT);doc.setDrawColor(...RULE);doc.line(M,PH-12,M+W,PH-12);doc.text(T(`Skapad med Årsskiftet från bokföringen i Accounted${S.live?'':' (påhittat exempel)'}. Inget bokförs. Ingen skatterådgivning.`),M,PH-8);doc.text(`Sida ${k} av ${n}`,M+W,PH-8,{align:'right'})}
+  const name=fileSafe(`Bokslutsunderlag ${p.name||p.period_end.slice(0,4)} ${S.company}`)+'.pdf';
+  let dl=null;if(window.claude&&window.claude.use){try{dl=await window.claude.use('downloads')}catch(e){dl=null}}
+  if(dl){$('pdfMsg').textContent='Godkänn att filen sparas.';try{await dl.save({filename:name,data:doc.output('blob')});$('pdfMsg').textContent=`Sparad som ${name}`}catch(e){$('pdfMsg').textContent=e&&e.code==='declined'?'PDF:en sparades inte.':'Det gick inte att spara PDF:en här.'}}
+  else{doc.save(name);$('pdfMsg').textContent=`Sparad som ${name}`}
+ }catch(e){$('pdfMsg').textContent=errText(e)}
+ finally{btn.disabled=!S.res}
+}
+$('pdfBtn').addEventListener('click',savePdf);
+
+// ---------- connecting Accounted ----------
+let MODE='none',API_ST=null,PAUSED=false;
+function setupView(){
+ $('setupBtn').textContent=API_ST?'Kopplingen':MODE==='local'?'Logga in med Accounted':'Koppla Accounted';
+ $('setupBtn').classList.toggle('ghost',!(MODE==='local'&&!API_ST));$('pdfBtn').classList.toggle('ghost',MODE==='local'&&!API_ST);$('keyAlt').hidden=!(MODE==='local'&&!API_ST);$('loginBox').hidden=MODE!=='local'||!!API_ST;
+ $('setupBtn').hidden=MODE==='mcp';
+ const off=$('offBtn');off.hidden=!(API_ST||MODE==='mcp');
+ off.textContent=API_ST?'Koppla från':PAUSED?'Visa min bokföring':'Visa exemplet';
+ $('noServer').hidden=MODE!=='none';$('steps').hidden=MODE!=='local';
+ $('setupLead').textContent=MODE==='local'?'Sidan läser bara: den bokför inget och ändrar inget i Accounted.':'';
+}
+const openSetup=()=>{$('setup').hidden=false;$('setupBtn').setAttribute('aria-expanded','true');$('setupH').focus()};
+const closeSetup=()=>{$('setup').hidden=true;$('setupBtn').setAttribute('aria-expanded','false')};
+$('setupBtn').addEventListener('click',()=>{if(MODE==='local'&&!API_ST){location.href='/login';return}$('setup').hidden?openSetup():closeSetup()});
+$('keyAlt').addEventListener('click',()=>{openSetup();$('keyIn').focus()});
+$('setupX').addEventListener('click',closeSetup);
+async function runCheck(st){
+ const ul=$('cks');ul.innerHTML='';$('checkLead').hidden=true;
+ const add=(name)=>{const li=document.createElement('li');li.innerHTML='<b></b><span>Hämtar…</span>';li.firstChild.textContent=name;ul.appendChild(li);return li};
+ const set=(li,state,t)=>{li.className=state;li.lastChild.textContent=t};
+ set(add('Nyckeln'),'ok',`Godkänd för ${st.company_name||'ditt företag'}${st.mode==='test'?', testnyckel':''}.`);
+ let p=null;
+ const a=add('Räkenskapsår');try{p=pickPeriod(await API.periods(),todayIso());if(!p)throw new Error('Det finns inget räkenskapsår än.');set(a,'ok',`${p.name||''}, ${p.period_start} till ${p.period_end}.`)}catch(e){set(a,'fail',errText(e))}
+ if(!p)return;
+ const b=add('NE-bilagan');try{const x=await API.base(p.id);set(b,'ok',`Bokfört resultat ${NE.kr(NE.kr0(x.R12))}.`)}catch(e){set(b,'fail',errText(e))}
+ const c=add('Bokslutskollen');try{const x=await API.readiness(p.id);set(c,'ok',x.ready?'Klar för bokslut.':`${(x.blockers||[]).length} saker kvar innan bokslut.`)}catch(e){set(c,'warn',e&&(e.status===403||e.code==='INSUFFICIENT_SCOPE')?'Ge nyckeln behörigheten compliance:read. Resten fungerar ändå.':errText(e))}
+}
+async function connectedApi(st,check){
+ API_ST=st;$('keyErr').textContent='';setupView();
+ $('connS').textContent='Kopplat till Accounted. Sidan läser din bokföring och ändrar inget.';
+ if(check)runCheck(st);
+ try{await start(API,st.company_name||'Ditt företag')}catch(e){$('connS').textContent=`Kunde inte läsa Accounted: ${errText(e)} Visar exemplet i stället.`;await start(window.DEMO,window.DEMO.name)}
+}
+$('keyForm').addEventListener('submit',async e=>{
+ e.preventDefault();const k=$('keyIn').value.trim();
+ if(!k){$('keyErr').textContent='Klistra in nyckeln först.';return}
+ $('keyErr').textContent='Kopplar…';
+ try{const st=await apiCall('key',{body:{key:k}});$('keyIn').value='';connectedApi(st,true)}
+ catch(err){$('keyErr').textContent=err&&err.status===401?'Accounted godkände inte nyckeln. Kontrollera att du kopierade hela nyckeln.':errText(err)}
+});
+$('offBtn').addEventListener('click',async()=>{
+ if(API_ST){try{await apiCall('logout',{body:{}})}catch(e){}API_ST=null;$('loginErr').textContent='';$('cks').innerHTML='';$('checkLead').hidden=false;setupView();$('connS').textContent='Frånkopplad. Servern har glömt nyckeln. Du tittar på ett påhittat exempelföretag.';await start(window.DEMO,window.DEMO.name);return}
+ if(MODE==='mcp'){PAUSED=!PAUSED;setupView();
+  if(PAUSED){$('connS').textContent='Sidan läser inte från Accounted just nu och visar ett påhittat exempel.';await start(window.DEMO,window.DEMO.name)}
+  else{$('connS').textContent='Kopplat till Accounted i Claude. Sidan läser din bokföring och ändrar inget.';await start(MCP,MCP.name||'Ditt företag').catch(async e=>{$('connS').textContent=`Kunde inte läsa Accounted: ${errText(e)}`;await start(window.DEMO,window.DEMO.name)})}}
+});
+
+(async()=>{
+ const local=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+ MODE=local?'local':'none';setupView();
+ // In Claude the connector can take a while to answer, or never does for a viewer
+ // without it: show the example at once and switch when the bookkeeping is there.
+ const mcpP=window.claude&&window.claude.use?Promise.resolve(window.claude.use('mcp')).catch(()=>null):Promise.resolve(null);
+ if(local){
+  const h=location.hash;
+  if(/^#(inloggad|koppla)/.test(h))history.replaceState(null,'',location.pathname);
+  try{const st=await apiCall('status');if(st&&st.connected){await connectedApi(st,/^#koppla/.test(h));if(h==='#inloggad')$('connS').textContent=`Inloggad i Accounted som ${st.company_name||'ditt företag'}. Sidan läser din bokföring och ändrar inget.`;return}}catch(e){}
+  if(/^#koppla-fel=/.test(h)){$('loginErr').textContent='Inloggningen gick inte: '+decodeURIComponent(h.slice(12));openSetup()}
+  else if(/^#koppla/.test(h))openSetup();
+ }
+ await start(window.DEMO,window.DEMO.name).catch(e=>{$('headline').textContent=errText(e)});
+ mcp=await mcpP;
+ if(!mcp)return;
+ MODE='mcp';setupView();
+ $('connS').textContent='Hämtar din bokföring från Accounted…';
+ MCP.name=await MCP.company();
+ try{await start(MCP,MCP.name||'Ditt företag');$('connS').textContent='Kopplat till Accounted i Claude. Sidan läser din bokföring och ändrar inget.'}
+ catch(e){$('connS').textContent=`Kunde inte läsa Accounted: ${errText(e)} Visar exemplet i stället.`;MODE='none';setupView()}
+})();
+})();
+</script>
+</body>
+</html>
