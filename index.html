@@ -426,7 +426,7 @@ function checklist(r,accruals){
  if(drafts>0||kinds.has('draft_entries'))out.push({state:'todo',title:drafts===1?'Ett utkast är inte bokfört':`${drafts||'Några'} utkast är inte bokförda`,text:msg('draft_entries')||'Utkast måste bokföras eller tas bort innan året stängs.',how:'Öppna utkasten i Accounted och bokför eller ta bort dem.'});
  else out.push({state:'done',title:'Inga utkast',text:'Alla verifikationer är bokförda.'});
  const gaps=+(r&&r.unexplained_voucher_gap_count)||0;
- if(gaps>0||kinds.has('unexplained_voucher_gap'))out.push({state:'todo',title:'Luckor i verifikationsnumren',text:msg('unexplained_voucher_gap')||`${gaps} luckor saknar förklaring.`,how:'Skriv en förklaring till varje lucka i Accounted. Det krävs enligt BFNAR 2013:2.'});
+ if(gaps>0||kinds.has('unexplained_voucher_gap'))out.push({state:'todo',title:'Luckor i verifikationsnumren',text:msg('unexplained_voucher_gap')||`${gaps} luckor saknar förklaring.`,how:'Verifikationsnumren ska löpa utan luckor (BFNAR 2013:2 punkt 5.9). Skriv i Accounted varför numret saknas.'});
  else out.push({state:'done',title:'Verifikationsnumren hänger ihop',text:'Inga oförklarade luckor.'});
  if(r&&r.trial_balance_balanced===false||kinds.has('trial_balance_unbalanced'))out.push({state:'todo',title:'Huvudboken balanserar inte',text:msg('trial_balance_unbalanced')||'Debet och kredit går inte jämnt upp.',how:'Be Claude i Accounted att hitta felet innan bokslutet.'});
  else out.push({state:'done',title:'Huvudboken balanserar',text:'Debet och kredit går jämnt upp.'});
